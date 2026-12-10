@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
-import { motion } from 'framer-motion';
-import { AlertCircle } from 'lucide-react';
+import { motion, useReducedMotion } from 'framer-motion';
+import { AlertCircle, CheckCircle2, MapPin, MessageCircle, Phone } from 'lucide-react';
 import axios from 'axios';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
 export default function Contact() {
+  const prefersReducedMotion = useReducedMotion();
   const [form, setForm] = useState({ name: '', phone: '', subject: '', message: '' });
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -22,7 +23,7 @@ export default function Contact() {
       setTimeout(() => {
         setSubmitted(false);
         setForm({ name: '', phone: '', subject: '', message: '' });
-      }, 3000);
+      }, 3500);
     } catch (err) {
       setError(err.response?.data?.detail || 'Failed to send. Try again.');
     } finally {
@@ -31,72 +32,89 @@ export default function Contact() {
   };
 
   const handleWhatsApp = () => {
-    const msg = `Hi, I'd like to book a slot at Apex.\n\nName: ${form.name}\nPhone: ${form.phone}\nSubject: ${form.subject}\nMessage: ${form.message}`;
-    window.open(`https://wa.me/919361932501?text=${encodeURIComponent(msg)}`, '_blank');
+    const msg = `Hi, I'd like to enquire about a slot at Apex Sports Arena.\n\nName: ${form.name}\nPhone: ${form.phone}\nSubject: ${form.subject}\nMessage: ${form.message}`;
+    window.open(`https://wa.me/919361932501?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
   };
 
-  const input =
-    'w-full bg-transparent border-0 border-b border-white/20 rounded-none px-0 py-4 text-white text-lg placeholder:text-white/30 focus:outline-none focus:border-[#9EFF00] transition-colors';
+  const inputCls =
+    'mt-1.5 w-full min-h-[48px] rounded-xl border border-white/15 bg-white/[0.03] px-4 py-3 text-base text-white placeholder:text-white/35 focus:border-[#9EFF00] focus:bg-white/[0.05] focus:outline-none transition-colors';
 
   return (
-    <section id="contact" className="relative bg-black py-24 md:py-32 border-t border-white/10">
-      <div className="mx-auto max-w-[1400px] px-6 md:px-12 lg:px-16">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-12 md:gap-16">
-          {/* Left: BIG statement + info */}
+    <section id="contact" className="relative bg-black py-16 sm:py-20 md:py-28 border-t border-white/10">
+      <div className="mx-auto max-w-[1400px] px-4 sm:px-6 md:px-10 lg:px-16">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 md:gap-12 lg:gap-16">
+          {/* Left: info */}
           <div className="md:col-span-6 flex flex-col justify-between">
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.3 }}
-              transition={{ duration: 0.8 }}
+              viewport={{ once: true, amount: 0.25 }}
+              transition={{ duration: 0.5 }}
             >
-              <div className="text-[10px] uppercase tracking-[0.4em] text-white/40" style={{ fontFamily: 'Orbitron, sans-serif' }}>
+              <div className="font-display text-[10px] uppercase tracking-[0.35em] text-white/45">
                 § Reach out
               </div>
               <h2
-                className="mt-4 font-black leading-[0.9] tracking-tight text-white"
-                style={{ fontFamily: 'Orbitron, sans-serif', fontSize: 'clamp(2.5rem, 6vw, 6rem)' }}
+                className="mt-3 font-display font-black leading-[0.95] tracking-tight text-white"
+                style={{ fontSize: 'clamp(2rem, 5.2vw, 4.75rem)' }}
               >
                 Ready to
                 <br />
                 <span className="text-[#9EFF00]">book in?</span>
               </h2>
-              <p className="mt-6 max-w-md text-white/60 text-base leading-relaxed">
-                Prefer to talk? Call us — someone's always around. Or drop us a message and we'll come back within the hour.
+              <p className="mt-4 max-w-md text-sm sm:text-base text-white/65 leading-relaxed">
+                Prefer to talk? Call us — someone&apos;s always around. Or drop us a note and we&apos;ll reply within the hour.
               </p>
             </motion.div>
 
-            <div className="mt-12 space-y-6 border-t border-white/10 pt-8">
+            <div className="mt-8 space-y-3 border-t border-white/10 pt-6">
               <a
                 href="tel:+919361932501"
-                className="group grid grid-cols-[80px_1fr] items-center gap-6 py-4 border-b border-white/10"
+                className="group flex min-h-[56px] items-center justify-between gap-4 rounded-xl border border-white/10 bg-[#0a0a0a] px-4 py-3 transition-colors hover:border-[#9EFF00]/60"
               >
-                <div className="text-[10px] uppercase tracking-[0.35em] text-white/40" style={{ fontFamily: 'Orbitron, sans-serif' }}>
-                  Call
+                <div className="flex items-center gap-3">
+                  <Phone size={18} className="text-[#9EFF00] shrink-0" aria-hidden="true" />
+                  <div>
+                    <div className="font-display text-[10px] uppercase tracking-[0.25em] text-white/45">
+                      Call 24/7
+                    </div>
+                    <div className="font-display text-base sm:text-lg font-bold text-white group-hover:text-[#9EFF00] transition-colors">
+                      +91 93619 32501
+                    </div>
+                  </div>
                 </div>
-                <div className="text-white text-xl md:text-2xl font-bold group-hover:text-[#9EFF00] transition-colors" style={{ fontFamily: 'Orbitron, sans-serif' }}>
-                  +91 93619 32501
-                </div>
+                <span className="text-xs text-white/40 group-hover:text-[#9EFF00]">↗</span>
               </a>
+
               <a
                 href="https://wa.me/919361932501"
                 target="_blank"
-                rel="noreferrer"
-                className="group grid grid-cols-[80px_1fr] items-center gap-6 py-4 border-b border-white/10"
+                rel="noopener noreferrer"
+                className="group flex min-h-[56px] items-center justify-between gap-4 rounded-xl border border-white/10 bg-[#0a0a0a] px-4 py-3 transition-colors hover:border-[#9EFF00]/60"
               >
-                <div className="text-[10px] uppercase tracking-[0.35em] text-white/40" style={{ fontFamily: 'Orbitron, sans-serif' }}>
-                  Msg
+                <div className="flex items-center gap-3">
+                  <MessageCircle size={18} className="text-[#9EFF00] shrink-0" aria-hidden="true" />
+                  <div>
+                    <div className="font-display text-[10px] uppercase tracking-[0.25em] text-white/45">
+                      WhatsApp
+                    </div>
+                    <div className="font-display text-base sm:text-lg font-bold text-white group-hover:text-[#9EFF00] transition-colors">
+                      Chat with Apex Desk
+                    </div>
+                  </div>
                 </div>
-                <div className="text-white text-xl md:text-2xl font-bold group-hover:text-[#9EFF00] transition-colors" style={{ fontFamily: 'Orbitron, sans-serif' }}>
-                  Chat on WhatsApp →
-                </div>
+                <span className="text-xs text-white/40 group-hover:text-[#9EFF00]">→</span>
               </a>
-              <div className="grid grid-cols-[80px_1fr] items-center gap-6 py-4">
-                <div className="text-[10px] uppercase tracking-[0.35em] text-white/40" style={{ fontFamily: 'Orbitron, sans-serif' }}>
-                  Here
-                </div>
-                <div className="text-white text-xl md:text-2xl font-bold" style={{ fontFamily: 'Orbitron, sans-serif' }}>
-                  Chennai, Tamil Nadu · 24/7
+
+              <div className="flex min-h-[56px] items-center gap-3 rounded-xl border border-white/10 bg-[#0a0a0a] px-4 py-3">
+                <MapPin size={18} className="text-[#9EFF00] shrink-0" aria-hidden="true" />
+                <div>
+                  <div className="font-display text-[10px] uppercase tracking-[0.25em] text-white/45">
+                    Location
+                  </div>
+                  <div className="font-display text-sm sm:text-base font-bold text-white">
+                    Chennai, Tamil Nadu · Open 24/7
+                  </div>
                 </div>
               </div>
             </div>
@@ -104,63 +122,97 @@ export default function Contact() {
 
           {/* Right: form */}
           <motion.form
-            initial={{ opacity: 0, y: 20 }}
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.3 }}
-            transition={{ duration: 0.8, delay: 0.15 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.5, delay: 0.08 }}
             onSubmit={handleSubmit}
-            className="md:col-span-6 md:pl-10 md:border-l md:border-white/10"
+            className="md:col-span-6 rounded-2xl border border-white/10 bg-[#0a0a0a] p-5 sm:p-8"
           >
-            <div className="text-[10px] uppercase tracking-[0.4em] text-white/40 mb-8" style={{ fontFamily: 'Orbitron, sans-serif' }}>
-              — Or send a note
+            <div className="font-display text-[10px] uppercase tracking-[0.35em] text-[#9EFF00] mb-6">
+              — Send a note
             </div>
 
-            <input
-              className={input}
-              placeholder="Your name"
-              required
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-              data-testid="contact-name"
-            />
-            <input
-              className={`${input} mt-4`}
-              placeholder="Phone (+91...)"
-              required
-              value={form.phone}
-              onChange={(e) => setForm({ ...form, phone: e.target.value })}
-              data-testid="contact-phone"
-            />
-            <input
-              className={`${input} mt-4`}
-              placeholder="Subject (optional)"
-              value={form.subject}
-              onChange={(e) => setForm({ ...form, subject: e.target.value })}
-            />
-            <textarea
-              className={`${input} mt-4 resize-none`}
-              rows="4"
-              placeholder="What's up?"
-              required
-              value={form.message}
-              onChange={(e) => setForm({ ...form, message: e.target.value })}
-              data-testid="contact-message"
-            />
+            <div className="space-y-4">
+              <div>
+                <label htmlFor="contact-name" className="block font-display text-[10px] uppercase tracking-[0.25em] text-white/60">
+                  Your Name *
+                </label>
+                <input
+                  id="contact-name"
+                  type="text"
+                  autoComplete="name"
+                  className={inputCls}
+                  placeholder="Enter your name"
+                  required
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  data-testid="contact-name"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="contact-phone" className="block font-display text-[10px] uppercase tracking-[0.25em] text-white/60">
+                  Mobile Number *
+                </label>
+                <input
+                  id="contact-phone"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  className={inputCls}
+                  placeholder="+91 98765 43210"
+                  required
+                  value={form.phone}
+                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                  data-testid="contact-phone"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="contact-subject" className="block font-display text-[10px] uppercase tracking-[0.25em] text-white/60">
+                  Subject (Optional)
+                </label>
+                <input
+                  id="contact-subject"
+                  type="text"
+                  className={inputCls}
+                  placeholder="Tournament, bulk booking, coaching..."
+                  value={form.subject}
+                  onChange={(e) => setForm({ ...form, subject: e.target.value })}
+                />
+              </div>
+
+              <div>
+                <label htmlFor="contact-message" className="block font-display text-[10px] uppercase tracking-[0.25em] text-white/60">
+                  Message *
+                </label>
+                <textarea
+                  id="contact-message"
+                  className={`${inputCls} resize-none`}
+                  rows="3"
+                  placeholder="Tell us what you need..."
+                  required
+                  value={form.message}
+                  onChange={(e) => setForm({ ...form, message: e.target.value })}
+                  data-testid="contact-message"
+                />
+              </div>
+            </div>
 
             {error && (
-              <div className="mt-4 flex items-start gap-2 text-sm text-red-400">
-                <AlertCircle size={16} className="mt-0.5" />
+              <div role="alert" className="mt-4 flex items-start gap-2 rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-300">
+                <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
                 <span>{error}</span>
               </div>
             )}
 
-            <div className="mt-8 flex flex-col sm:flex-row gap-4">
+            <div className="mt-6 flex flex-col sm:flex-row gap-3">
               <button
                 type="submit"
                 disabled={submitting || submitted}
                 data-testid="send-message-btn"
-                className="flex-1 rounded-full bg-[#9EFF00] px-8 py-4 text-black font-bold uppercase tracking-[0.15em] text-sm hover:scale-[1.02] transition-transform disabled:opacity-50"
-                style={{ fontFamily: 'Orbitron, sans-serif' }}
+                className="min-h-[48px] flex-1 rounded-full bg-[#9EFF00] px-6 py-3.5 font-display text-xs font-bold uppercase tracking-[0.15em] text-black transition-transform hover:scale-[1.01] disabled:opacity-50"
               >
                 {submitting ? 'Sending…' : submitted ? '✓ Sent' : 'Send Message'}
               </button>
@@ -168,8 +220,7 @@ export default function Contact() {
                 type="button"
                 onClick={handleWhatsApp}
                 data-testid="whatsapp-btn"
-                className="flex-1 rounded-full border border-white/25 px-8 py-4 text-white font-bold uppercase tracking-[0.15em] text-sm hover:border-[#9EFF00] hover:text-[#9EFF00] transition-colors"
-                style={{ fontFamily: 'Orbitron, sans-serif' }}
+                className="min-h-[48px] flex-1 rounded-full border border-white/25 px-6 py-3.5 font-display text-xs font-bold uppercase tracking-[0.15em] text-white transition-colors hover:border-[#9EFF00] hover:text-[#9EFF00]"
               >
                 WhatsApp Instead
               </button>
@@ -177,10 +228,12 @@ export default function Contact() {
 
             {submitted && (
               <div
+                role="status"
                 data-testid="contact-success"
-                className="mt-4 rounded-md border border-[#9EFF00]/40 bg-[#9EFF00]/10 px-4 py-3 text-sm text-[#9EFF00]"
+                className="mt-4 flex items-center gap-2 rounded-xl border border-[#9EFF00]/40 bg-[#9EFF00]/10 px-4 py-3 text-sm text-[#9EFF00]"
               >
-                Message sent — we'll be back within the hour.
+                <CheckCircle2 size={16} aria-hidden="true" />
+                <span>Message sent — we&apos;ll get back to you within the hour.</span>
               </div>
             )}
           </motion.form>

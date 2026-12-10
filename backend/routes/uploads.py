@@ -3,8 +3,11 @@ from fastapi import APIRouter, UploadFile, File, HTTPException, Header, Query, R
 from typing import Optional
 from datetime import datetime, timezone
 import uuid
+from pathlib import Path
 import sys
-sys.path.append('/app/backend')
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+if str(BACKEND_DIR) not in sys.path:
+    sys.path.insert(0, str(BACKEND_DIR))
 from storage import put_object, get_object, APP_NAME
 from database import get_db
 from routes.auth import get_current_user

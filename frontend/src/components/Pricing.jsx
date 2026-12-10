@@ -1,112 +1,118 @@
 import React from 'react';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
+import { ArrowRight } from 'lucide-react';
 
 const rows = [
-  { label: 'Weekday Morning', hours: 'Mon–Fri · 07:00 → 17:00', price: 700, tag: 'BEST VALUE' },
-  { label: 'Weekday Night', hours: 'Mon–Fri · 17:00 → 07:00', price: 900, tag: 'POPULAR' },
-  { label: 'Weekend Morning', hours: 'Sat–Sun · 07:00 → 17:00', price: 800 },
-  { label: 'Weekend Night', hours: 'Sat–Sun · 17:00 → 07:00', price: 1000, tag: 'PRIME TIME' },
+  { label: 'Weekday Morning', hours: 'Mon–Fri · 07:00 AM – 05:00 PM', price: 700, tag: 'BEST VALUE' },
+  { label: 'Weekday Night', hours: 'Mon–Fri · 05:00 PM – 07:00 AM', price: 900, tag: 'POPULAR' },
+  { label: 'Weekend Morning', hours: 'Sat–Sun · 07:00 AM – 05:00 PM', price: 800 },
+  { label: 'Weekend Night', hours: 'Sat–Sun · 05:00 PM – 07:00 AM', price: 1000, tag: 'PRIME TIME' },
 ];
 
 export default function Pricing() {
+  const prefersReducedMotion = useReducedMotion();
+
+  const goToBooking = () => {
+    document.getElementById('booking')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   return (
-    <section id="pricing" className="relative bg-black py-24 md:py-32">
-      <div className="mx-auto max-w-[1400px] px-6 md:px-12 lg:px-16">
-        {/* Head */}
+    <section id="pricing" className="relative bg-black py-16 sm:py-20 md:py-28 border-t border-white/10">
+      <div className="mx-auto max-w-[1400px] px-4 sm:px-6 md:px-10 lg:px-16">
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.4 }}
-          transition={{ duration: 0.8 }}
-          className="flex items-end justify-between border-b border-white/10 pb-8"
+          viewport={{ once: true, amount: 0.35 }}
+          transition={{ duration: 0.5 }}
+          className="flex items-end justify-between border-b border-white/10 pb-6 md:pb-8"
         >
           <div>
-            <div className="text-[10px] uppercase tracking-[0.4em] text-white/40" style={{ fontFamily: 'Orbitron, sans-serif' }}>
+            <div className="font-display text-[10px] uppercase tracking-[0.35em] text-white/45">
               § Rates
             </div>
             <h2
-              className="mt-4 font-black leading-[0.95] tracking-tight text-white"
-              style={{ fontFamily: 'Orbitron, sans-serif', fontSize: 'clamp(2rem, 5vw, 5rem)' }}
+              className="mt-3 font-display font-black leading-[0.98] tracking-tight text-white"
+              style={{ fontSize: 'clamp(1.75rem, 4.5vw, 4.25rem)' }}
             >
               One flat rate.
               <br />
               <span className="text-[#9EFF00]">Everything in.</span>
             </h2>
           </div>
-          <div className="hidden md:block text-right text-xs text-white/40" style={{ fontFamily: 'Orbitron, sans-serif' }}>
-            04 / SLOTS
+          <div className="hidden md:block text-right font-display text-xs text-white/45">
+            04 / TIERS
           </div>
         </motion.div>
 
-        {/* Rows */}
-        <ul className="mt-4 divide-y divide-white/10 border-b border-white/10">
+        <ul className="mt-2 divide-y divide-white/10 border-b border-white/10">
           {rows.map((r, i) => (
             <motion.li
               key={r.label}
-              initial={{ opacity: 0, y: 20 }}
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.4 }}
-              transition={{ duration: 0.7, delay: i * 0.05, ease: [0.16, 1, 0.3, 1] }}
-              className="group relative grid grid-cols-[auto_1fr_auto] items-center gap-6 py-8 md:py-12 cursor-pointer"
-              onClick={() =>
-                document.getElementById('booking')?.scrollIntoView({ behavior: 'smooth' })
-              }
+              viewport={{ once: true, amount: 0.25 }}
+              transition={{ duration: 0.4, delay: i * 0.04 }}
             >
-              <div
-                className="text-xs md:text-sm text-white/40 tabular-nums"
-                style={{ fontFamily: 'Orbitron, sans-serif' }}
+              <button
+                type="button"
+                onClick={goToBooking}
+                className="group relative flex w-full items-center justify-between gap-4 py-6 sm:py-8 md:py-10 text-left transition-colors hover:bg-white/[0.02] px-1 sm:px-2 min-h-[72px]"
               >
-                0{i + 1}
-              </div>
-
-              <div className="min-w-0">
-                <div className="flex items-center gap-3 flex-wrap">
-                  <span
-                    className="font-black text-white leading-none"
-                    style={{
-                      fontFamily: 'Orbitron, sans-serif',
-                      fontSize: 'clamp(1.6rem, 3.5vw, 3.4rem)',
-                    }}
-                  >
-                    {r.label}
+                <div className="flex items-start sm:items-center gap-3 sm:gap-5 min-w-0">
+                  <span className="font-display text-xs text-white/40 tabular-nums pt-1 sm:pt-0 shrink-0">
+                    0{i + 1}
                   </span>
-                  {r.tag && (
-                    <span
-                      className="rounded-full border border-[#9EFF00] px-2 py-1 text-[9px] tracking-[0.25em] text-[#9EFF00]"
-                      style={{ fontFamily: 'Orbitron, sans-serif' }}
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                      <span
+                        className="font-display font-black text-white leading-tight"
+                        style={{ fontSize: 'clamp(1.2rem, 3vw, 2.75rem)' }}
+                      >
+                        {r.label}
+                      </span>
+                      {r.tag && (
+                        <span className="rounded-full border border-[#9EFF00]/70 bg-[#9EFF00]/10 px-2.5 py-0.5 font-display text-[9px] tracking-[0.2em] text-[#9EFF00]">
+                          {r.tag}
+                        </span>
+                      )}
+                    </div>
+                    <div className="mt-1.5 text-xs sm:text-sm text-white/55 tracking-wide">
+                      {r.hours}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3 shrink-0 text-right">
+                  <div>
+                    <div
+                      className="font-display font-black leading-none text-white group-hover:text-[#9EFF00] transition-colors"
+                      style={{ fontSize: 'clamp(1.35rem, 3vw, 2.75rem)' }}
                     >
-                      {r.tag}
-                    </span>
-                  )}
+                      ₹{r.price}
+                    </div>
+                    <div className="mt-1 text-[10px] uppercase tracking-[0.22em] text-white/45">
+                      per hour
+                    </div>
+                  </div>
+                  <ArrowRight
+                    size={16}
+                    aria-hidden="true"
+                    className="hidden sm:block text-white/30 transition-all group-hover:translate-x-1 group-hover:text-[#9EFF00]"
+                  />
                 </div>
-                <div className="mt-2 text-xs md:text-sm text-white/50 tracking-wide">{r.hours}</div>
-              </div>
 
-              <div className="text-right">
-                <div
-                  className="font-black leading-none text-white group-hover:text-[#9EFF00] transition-colors"
-                  style={{
-                    fontFamily: 'Orbitron, sans-serif',
-                    fontSize: 'clamp(1.6rem, 3.5vw, 3.4rem)',
-                  }}
-                >
-                  ₹{r.price}
-                </div>
-                <div className="text-[10px] uppercase tracking-[0.3em] text-white/40 mt-1">per hour</div>
-              </div>
-
-              {/* hover accent line */}
-              <span className="pointer-events-none absolute left-0 right-0 -bottom-px h-px origin-left scale-x-0 bg-[#9EFF00] transition-transform duration-700 group-hover:scale-x-100" />
+                <span className="pointer-events-none absolute left-0 right-0 -bottom-px h-px origin-left scale-x-0 bg-[#9EFF00] transition-transform duration-500 group-hover:scale-x-100" />
+              </button>
             </motion.li>
           ))}
         </ul>
 
-        <div className="mt-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4 text-sm text-white/50">
+        <div className="mt-6 flex flex-col md:flex-row md:items-center md:justify-between gap-3 text-xs sm:text-sm text-white/60">
           <p>
-            All slots include the football turf, cricket nets, floodlights, changing rooms, showers, and parking.
+            All slots include FIFA-grade football turf, cricket nets, 1,200-lux floodlights, changing rooms, showers, and parking.
           </p>
-          <p className="text-[#9EFF00]">
-            Pay 30% advance to lock the slot. Remainder due at the venue.
+          <p className="font-medium text-[#9EFF00] shrink-0">
+            30% advance online · 70% payable at venue.
           </p>
         </div>
       </div>

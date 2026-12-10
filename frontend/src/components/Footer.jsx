@@ -1,82 +1,85 @@
 import React from 'react';
-import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
+
+const FOOTER_LINKS = [
+  { to: '/', label: 'Home' },
+  { to: '/book', label: 'Book Now' },
+  { to: '/pricing', label: 'Pricing' },
+  { to: '/gallery', label: 'Gallery' },
+  { to: '/about', label: 'About Us' },
+  { to: '/contact', label: 'Contact' },
+];
 
 export default function Footer() {
   const year = new Date().getFullYear();
 
   return (
     <footer className="relative bg-black border-t border-white/10">
-      {/* Giant word */}
-      <div className="mx-auto max-w-[1400px] px-6 md:px-12 lg:px-16 pt-24 pb-12">
-        <motion.div
-          initial={{ opacity: 0, y: 40 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.4 }}
-          transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
-          className="border-b border-white/10 pb-16"
-        >
-          <div
-            className="font-black leading-[0.85] tracking-tight text-white/95"
-            style={{ fontFamily: 'Orbitron, sans-serif', fontSize: 'clamp(3.5rem, 15vw, 16rem)' }}
-          >
-            APEX<span className="text-[#9EFF00]">.</span>
-          </div>
-        </motion.div>
-
-        <div className="grid grid-cols-1 gap-10 py-16 md:grid-cols-12">
+      <div className="apex-container pt-7 pb-5 md:pt-9 md:pb-6">
+        <div className="grid grid-cols-1 gap-6 pb-6 md:grid-cols-12">
           <div className="md:col-span-5">
-            <div className="text-[10px] uppercase tracking-[0.4em] text-white/40 mb-4" style={{ fontFamily: 'Orbitron, sans-serif' }}>
-              §  About
-            </div>
-            <p className="text-white/70 leading-relaxed max-w-md">
-              Chennai's 24-hour multi-sport arena. Football, cricket, one flat rate,
-              floodlights on for as long as you want to keep playing.
+            <Link to="/" className="inline-flex items-center gap-2">
+              <div className="relative h-5 w-5 shrink-0" aria-hidden="true">
+                <div className="absolute inset-0 rotate-45 border-2 border-[#9EFF00]" />
+                <div className="absolute inset-[5px] rotate-45 bg-[#9EFF00]" />
+              </div>
+              <span className="font-display text-sm font-black tracking-[0.14em] text-white">
+                APEX <span className="text-[#9EFF00]">SPORTS ARENA</span>
+              </span>
+            </Link>
+            <p className="mt-2.5 text-xs sm:text-sm text-white/65 leading-relaxed max-w-md">
+              Chennai&apos;s 24-hour floodlit football turf &amp; cricket nets. Live slot availability,
+              30% Razorpay advance, and instant confirmation.
             </p>
           </div>
 
           <div className="md:col-span-3">
-            <div className="text-[10px] uppercase tracking-[0.4em] text-white/40 mb-4" style={{ fontFamily: 'Orbitron, sans-serif' }}>
-              § Navigate
+            <div className="font-display text-[10px] uppercase tracking-[0.26em] text-white/45 mb-2">
+              Navigate
             </div>
-            <ul className="space-y-3 text-sm text-white/70">
-              {['home', 'features', 'booking', 'pricing', 'gallery', 'contact'].map((id) => (
-                <li key={id}>
-                  <a
-                    href={`#${id}`}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
-                    }}
-                    className="capitalize hover:text-[#9EFF00] transition-colors"
+            <ul className="grid grid-cols-3 md:grid-cols-2 gap-x-3 gap-y-0.5 text-xs sm:text-sm text-white/75">
+              {FOOTER_LINKS.map((item) => (
+                <li key={item.to}>
+                  <Link
+                    to={item.to}
+                    className="inline-flex min-h-[36px] items-center hover:text-[#9EFF00] transition-colors"
                   >
-                    → {id === 'features' ? 'Manifesto' : id === 'gallery' ? 'Frames' : id === 'pricing' ? 'Rates' : id}
-                  </a>
+                    → {item.label}
+                  </Link>
                 </li>
               ))}
             </ul>
           </div>
 
           <div className="md:col-span-4">
-            <div className="text-[10px] uppercase tracking-[0.4em] text-white/40 mb-4" style={{ fontFamily: 'Orbitron, sans-serif' }}>
-              § Facilities
+            <div className="font-display text-[10px] uppercase tracking-[0.26em] text-white/45 mb-2">
+              Facilities &amp; Hours
             </div>
-            <ul className="space-y-3 text-sm text-white/70">
-              <li>⚽  Football turfs — 5v5 & 7v7</li>
-              <li>🏏  Cricket practice nets</li>
-              <li>💡  1200-lux floodlights</li>
-              <li>🚿  Changing rooms & showers</li>
-              <li>🚗  Free parking · 24/7 CCTV</li>
+            <ul className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 gap-1.5 text-xs sm:text-sm text-white/75">
+              <li>⚽ 5v5 &amp; 7v7 Football Turfs · 🏏 Cricket Nets</li>
+              <li>💡 1,200-lux Floodlights · 🚿 Showers &amp; Lockers</li>
+              <li>🚗 Free Parking · 24/7 CCTV · Chennai</li>
             </ul>
           </div>
         </div>
 
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-t border-white/10 py-8 text-xs text-white/40" style={{ fontFamily: 'Orbitron, sans-serif' }}>
-          <div>© {year} Apex Sports Arena. Chennai, IN.</div>
-          <div className="flex items-center gap-6 uppercase tracking-[0.3em]">
-            <a href="tel:+919361932501" className="hover:text-[#9EFF00] transition-colors">+91 93619 32501</a>
-            <a href="https://wa.me/919361932501" target="_blank" rel="noreferrer" className="hover:text-[#9EFF00] transition-colors">WhatsApp</a>
-            <Link to="/admin" className="hover:text-[#9EFF00] transition-colors">Staff</Link>
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-t border-white/10 pt-4 text-xs text-white/50 font-display">
+          <div>© {year} Apex Sports Arena · Chennai, IN.</div>
+          <div className="flex flex-wrap items-center gap-4 uppercase tracking-[0.16em]">
+            <a
+              href="tel:+919361932501"
+              className="inline-flex min-h-[36px] items-center hover:text-[#9EFF00] transition-colors"
+            >
+              +91 93619 32501
+            </a>
+            <a
+              href="https://wa.me/919361932501"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[36px] items-center hover:text-[#9EFF00] transition-colors"
+            >
+              WhatsApp
+            </a>
           </div>
         </div>
       </div>
