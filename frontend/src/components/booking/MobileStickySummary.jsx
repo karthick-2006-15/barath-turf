@@ -9,6 +9,7 @@ export default function MobileStickySummary({
   selectedSlots,
   total,
   advance,
+  paymentOption = 'ADVANCE',
   recurring = false,
   weeks = 1,
   ctaLabel = 'Book Selected Slots',
@@ -16,7 +17,8 @@ export default function MobileStickySummary({
 }) {
   const prefersReducedMotion = useReducedMotion();
   const displayTotal = recurring ? total * weeks : total;
-  const displayAdvance = recurring ? advance * weeks : advance;
+  const displayAdvance =
+    paymentOption === 'FULL' ? displayTotal : recurring ? advance * weeks : advance;
   const displayBalance = displayTotal - displayAdvance;
 
   const compactLabel =
@@ -53,7 +55,7 @@ export default function MobileStickySummary({
                     ₹{displayTotal}
                   </span>
                   <span className="text-[11px] font-semibold text-[#9EFF00]">
-                    Adv ₹{displayAdvance}
+                    {paymentOption === 'FULL' ? `Full ₹${displayAdvance}` : `Adv ₹${displayAdvance}`}
                   </span>
                   <span className="hidden min-[360px]:inline text-[10px] text-white/55">
                     Venue ₹{displayBalance}

@@ -81,7 +81,9 @@ export default function BookPage() {
   const [filterCategory, setFilterCategory] = useState('all');
   const [recurring, setRecurring] = useState(Boolean(draft?.recurring));
   const [weeks, setWeeks] = useState(draft?.weeks || 4);
-  const [paymentOption, setPaymentOption] = useState(draft?.paymentOption === 'FULL' ? 'FULL' : 'ADVANCE');
+  const [paymentOption, setPaymentOption] = useState(
+    (navState.paymentOption || draft?.paymentOption) === 'FULL' ? 'FULL' : 'ADVANCE'
+  );
   const [bookingDetails, setBookingDetails] = useState(() => ({
     name: draft?.name || '',
     phone: draft?.phone || '',

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { format, parseISO, startOfDay } from 'date-fns';
 import { AlertCircle, ArrowRight, ShieldCheck, X } from 'lucide-react';
@@ -6,6 +6,14 @@ import SiteLayout from '../components/layout/SiteLayout';
 import DateSelector from '../components/booking/DateSelector';
 import SlotGrid from '../components/booking/SlotGrid';
 import MobileStickySummary from '../components/booking/MobileStickySummary';
+import {
+  ArenaHighlights,
+  FinalCtaSection,
+  GalleryPreview,
+  HomeHero,
+  HowBookingWorks,
+  PricingPreview,
+} from '../components/home/HomeSections';
 import { useAvailability } from '../hooks/useAvailability';
 
 const DRAFT_KEY = 'apex_booking_draft';
@@ -33,6 +41,15 @@ export default function HomePage() {
   const [selectedDate, setSelectedDate] = useState(getInitialDate);
   const [selectedSlots, setSelectedSlots] = useState([]);
   const [filterCategory, setFilterCategory] = useState('all');
+  const [paymentOption, setPaymentOption] = useState(() => {
+    try {
+      const raw = sessionStorage.getItem(DRAFT_KEY);
+      const parsed = raw ? JSON.parse(raw) : null;
+      return parsed?.paymentOption === 'FULL' ? 'FULL' : 'ADVANCE';
+    } catch {
+      return 'ADVANCE';
+    }
+  });
   const [pendingBookingId, setPendingBookingId] = useState(() =>
     sessionStorage.getItem('apex_pending_booking_id')
   );
@@ -53,12 +70,14 @@ export default function HomePage() {
     if (!slots.length) return;
     setSelectedSlots((prev) => {
       if (prev.length === 0) {
-        // Hydrate from draft only if same date
         try {
           const raw = sessionStorage.getItem(DRAFT_KEY);
           if (raw) {
             const draft = JSON.parse(raw);
-            if (draft?.date === format(selectedDate, 'yyyy-MM-dd') && Array.isArray(draft.slotIds)) {
+            if (
+              draft?.date === format(selectedDate, 'yyyy-MM-dd') &&
+              Array.isArray(draft.slotIds)
+            ) {
               const idSet = new Set(draft.slotIds);
               return slots.filter((s) => idSet.has(s.id) && s.status === 'available');
             }
@@ -90,9 +109,15 @@ export default function HomePage() {
     });
   };
 
+  const availableCount = useMemo(
+    () => slots.filter((s) => s.status === 'available').length,
+    [slots]
+  );
+
   const totalAmount = selectedSlots.reduce((sum, s) => sum + (s.price || 0), 0);
   const advanceAmount = Math.round(totalAmount * (advancePercent / 100));
-  const balanceAmount = totalAmount - advanceAmount;
+  const payableOnlineAmount = paymentOption === 'FULL' ? totalAmount : advanceAmount;
+  const balanceAmount = totalAmount - payableOnlineAmount;
 
   const handleBookSelectedSlots = () => {
     if (selectedSlots.length === 0) return;
@@ -107,6 +132,7 @@ export default function HomePage() {
           ...prevDraft,
           date: dateStr,
           slotIds,
+          paymentOption,
         })
       );
     } catch {
@@ -117,6 +143,7 @@ export default function HomePage() {
       state: {
         date: dateStr,
         slotIds,
+        paymentOption,
         startAtDetails: true,
       },
     });
@@ -124,44 +151,35 @@ export default function HomePage() {
 
   return (
     <SiteLayout extraBottomSpace>
-      {/* Compact Booking-First Hero */}
-      <section className="border-b border-white/10 bg-[radial-gradient(circle_at_18%_15%,rgba(158,255,0,0.12),transparent_55%)] py-3.5 sm:py-4">
+      {/* 1. Hero Section */}
+      <HomeHero availableCount={availableCount} loading={loading} />
+
+      {/* 2. Quick Booking Section */}
+      <section
+        id="quick-booking"
+        aria-label="Live slot availability"
+        className="py-6 sm:py-8 md:py-10"
+      >
         <div className="apex-container">
-          <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
             <div>
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-[#9EFF00]/35 bg-[#9EFF00]/10 px-2.5 py-0.5 font-display text-[9px] uppercase tracking-[0.18em] text-[#9EFF00]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#9EFF00]" aria-hidden="true" />
-                Chennai · Turf &amp; Cricket Nets · 24/7
+              <div className="font-display text-[10px] uppercase tracking-[0.24em] text-[#9EFF00]">
+                Live Availability · Instant Booking
               </div>
-              <h1
-                className="mt-1.5 font-display font-black leading-[1.05] tracking-tight text-white"
-                style={{ fontSize: 'clamp(1.35rem, 2.8vw, 2.25rem)' }}
+              <h2
+                className="mt-0.5 font-display font-black leading-[1.06] tracking-tight text-white"
+                style={{ fontSize: 'clamp(1.25rem, 2.4vw, 1.85rem)' }}
               >
-                BOOK YOUR GAME.{' '}
-                <span className="text-[#9EFF00]">OWN THE FIELD.</span>
-              </h1>
-              <p className="mt-1 text-xs sm:text-sm text-white/70">
-                Find your perfect slot and get ready to play.
-              </p>
+                Pick Your Date &amp; <span className="text-[#9EFF00]">Lock Slots</span>
+              </h2>
             </div>
-
-            <div className="flex flex-wrap items-center gap-2 text-[11px] text-white/70">
-              <span className="rounded-lg border border-white/10 bg-[#0b0b0b] px-2.5 py-1.5">
-                <span className="text-[#9EFF00] font-bold">30%</span> advance locks slot
-              </span>
-              <span className="rounded-lg border border-white/10 bg-[#0b0b0b] px-2.5 py-1.5">
-                Razorpay &amp; WhatsApp
-              </span>
-            </div>
+            <span className="text-xs text-white/55">
+              Select 1 or more hourly slots to proceed
+            </span>
           </div>
-        </div>
-      </section>
 
-      {/* Immediate Booking Availability Section */}
-      <section aria-label="Live slot availability" className="pt-4 pb-8 md:pt-6 md:pb-12">
-        <div className="apex-container">
           {pendingBookingId && (
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#9EFF00]/45 bg-[#9EFF00]/10 p-4 text-sm">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#9EFF00]/45 bg-[#9EFF00]/10 p-3.5 text-sm">
               <div className="text-white/90">
                 Recent booking in progress:{' '}
                 <span className="font-mono font-bold text-[#9EFF00]">{pendingBookingId}</span>
@@ -192,7 +210,7 @@ export default function HomePage() {
             <div
               role="alert"
               data-testid="home-availability-error"
-              className="mb-5 flex items-start justify-between gap-3 rounded-2xl border border-red-500/50 bg-red-500/10 p-4 text-sm text-red-200"
+              className="mb-4 flex items-start justify-between gap-3 rounded-2xl border border-red-500/50 bg-red-500/10 p-3.5 text-sm text-red-200"
             >
               <div className="flex items-start gap-2.5">
                 <AlertCircle size={18} className="mt-0.5 shrink-0 text-red-400" aria-hidden="true" />
@@ -232,6 +250,48 @@ export default function HomePage() {
                   loading={loading}
                 />
               </div>
+
+              {/* Mobile inline summary & payment option selector */}
+              <div className="md:hidden rounded-2xl border border-white/15 bg-[#0a0a0a] p-3.5 space-y-3">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-display text-[10px] uppercase tracking-[0.18em] text-[#9EFF00]">
+                    Payment Option Preview
+                  </span>
+                  <span className="font-display font-bold text-white">
+                    Total ₹{totalAmount}
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPaymentOption('ADVANCE')}
+                    className={`min-h-[42px] rounded-xl border px-3 py-2 text-left transition-colors ${
+                      paymentOption === 'ADVANCE'
+                        ? 'border-[#9EFF00] bg-[#9EFF00]/15 text-white'
+                        : 'border-white/10 bg-black/60 text-white/65'
+                    }`}
+                  >
+                    <div className="font-display text-[10px] font-bold uppercase text-[#9EFF00]">
+                      {advancePercent}% Advance
+                    </div>
+                    <div className="text-xs font-semibold">Pay ₹{advanceAmount}</div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPaymentOption('FULL')}
+                    className={`min-h-[42px] rounded-xl border px-3 py-2 text-left transition-colors ${
+                      paymentOption === 'FULL'
+                        ? 'border-[#9EFF00] bg-[#9EFF00]/15 text-white'
+                        : 'border-white/10 bg-black/60 text-white/65'
+                    }`}
+                  >
+                    <div className="font-display text-[10px] font-bold uppercase text-[#9EFF00]">
+                      100% Full Pay
+                    </div>
+                    <div className="text-xs font-semibold">Pay ₹{totalAmount}</div>
+                  </button>
+                </div>
+              </div>
             </div>
 
             {/* Right: Desktop Sticky Selection Summary */}
@@ -239,10 +299,10 @@ export default function HomePage() {
               <div className="sticky top-[70px] rounded-2xl border border-white/15 bg-[#0a0a0a] p-4 md:p-5">
                 <div className="flex items-center justify-between border-b border-white/10 pb-3">
                   <span className="font-display text-[11px] uppercase tracking-[0.22em] text-[#9EFF00]">
-                    Selected Summary
+                    Booking Summary
                   </span>
                   <span className="text-xs text-white/55">
-                    {isWeekend ? 'Weekend' : 'Weekday'}
+                    {isWeekend ? 'Weekend Rates' : 'Weekday Rates'}
                   </span>
                 </div>
 
@@ -259,10 +319,10 @@ export default function HomePage() {
                   </div>
                   {selectedSlots.length === 0 ? (
                     <p className="rounded-xl border border-dashed border-white/15 p-3 text-center text-xs text-white/50">
-                      Tap any available slot to see pricing and continue.
+                      Tap any available slot to preview totals and continue.
                     </p>
                   ) : (
-                    <ul className="space-y-1.5 max-h-44 overflow-y-auto pr-1 text-sm">
+                    <ul className="space-y-1.5 max-h-40 overflow-y-auto pr-1 text-sm">
                       {selectedSlots.map((s) => (
                         <li
                           key={s.id}
@@ -286,26 +346,76 @@ export default function HomePage() {
                   )}
                 </div>
 
+                {/* Flexible Payment Option Toggle */}
+                <div className="mt-3.5 border-t border-white/10 pt-3">
+                  <div className="font-display text-[10px] uppercase tracking-[0.18em] text-white/50 mb-2">
+                    Payment Plan
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setPaymentOption('ADVANCE')}
+                      data-testid="home-option-advance"
+                      className={`min-h-[40px] rounded-xl border px-2.5 py-2 text-left transition-colors ${
+                        paymentOption === 'ADVANCE'
+                          ? 'border-[#9EFF00] bg-[#9EFF00]/15 text-white'
+                          : 'border-white/10 bg-black/60 text-white/65 hover:border-white/30'
+                      }`}
+                    >
+                      <div className="font-display text-[10px] font-bold uppercase text-[#9EFF00]">
+                        {advancePercent}% Advance
+                      </div>
+                      <div className="text-[11px] font-semibold">Pay ₹{advanceAmount}</div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setPaymentOption('FULL')}
+                      data-testid="home-option-full"
+                      className={`min-h-[40px] rounded-xl border px-2.5 py-2 text-left transition-colors ${
+                        paymentOption === 'FULL'
+                          ? 'border-[#9EFF00] bg-[#9EFF00]/15 text-white'
+                          : 'border-white/10 bg-black/60 text-white/65 hover:border-white/30'
+                      }`}
+                    >
+                      <div className="font-display text-[10px] font-bold uppercase text-[#9EFF00]">
+                        100% Full
+                      </div>
+                      <div className="text-[11px] font-semibold">Pay ₹{totalAmount}</div>
+                    </button>
+                  </div>
+                </div>
+
                 <div className="mt-3.5 border-t border-white/10 pt-3.5">
                   <div className="flex items-baseline justify-between">
                     <span className="text-xs uppercase tracking-[0.16em] text-white/55 font-display">
-                      Total
+                      Total Amount
                     </span>
-                    <span data-testid="home-total-amount" className="font-display text-2xl font-black text-white">
+                    <span
+                      data-testid="home-total-amount"
+                      className="font-display text-2xl font-black text-white"
+                    >
                       ₹{totalAmount}
                     </span>
                   </div>
 
                   <div className="mt-2.5 rounded-xl border border-[#9EFF00]/40 bg-[#9EFF00]/10 p-3 space-y-1 text-xs">
                     <div className="flex justify-between">
-                      <span className="text-white/85">Pay now ({advancePercent}% advance)</span>
-                      <span data-testid="home-advance-amount" className="font-display font-bold text-[#9EFF00]">
-                        ₹{advanceAmount}
+                      <span className="text-white/85">
+                        {paymentOption === 'FULL'
+                          ? 'Pay online (100% full)'
+                          : `Pay online (${advancePercent}% advance)`}
+                      </span>
+                      <span
+                        data-testid="home-advance-amount"
+                        className="font-display font-bold text-[#9EFF00]"
+                      >
+                        ₹{payableOnlineAmount}
                       </span>
                     </div>
                     <div className="flex justify-between text-white/60">
-                      <span>Pay at venue ({100 - advancePercent}%)</span>
-                      <span>₹{balanceAmount}</span>
+                      <span>Pay at venue</span>
+                      <span data-testid="home-balance-amount">₹{balanceAmount}</span>
                     </div>
                   </div>
 
@@ -331,6 +441,24 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* 3. Arena Highlights */}
+      <ArenaHighlights />
+
+      {/* 4. How Booking Works */}
+      <HowBookingWorks />
+
+      {/* 5. Pricing Preview */}
+      <PricingPreview isWeekend={isWeekend} rates={rates} advancePercent={advancePercent} />
+
+      {/* 6. Gallery Preview */}
+      <GalleryPreview />
+
+      {/* 7. Final Call To Action */}
+      <FinalCtaSection
+        selectedCount={selectedSlots.length}
+        onBookClick={handleBookSelectedSlots}
+      />
+
       {/* Mobile sticky summary sitting cleanly above bottom navigation */}
       <MobileStickySummary
         visible
@@ -338,6 +466,7 @@ export default function HomePage() {
         selectedSlots={selectedSlots}
         total={totalAmount}
         advance={advanceAmount}
+        paymentOption={paymentOption}
         ctaLabel="Book Selected Slots"
         onContinue={handleBookSelectedSlots}
       />

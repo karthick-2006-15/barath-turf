@@ -29,7 +29,7 @@ export default function Footer() {
             </Link>
             <p className="mt-2.5 text-xs sm:text-sm text-white/65 leading-relaxed max-w-md">
               Chennai&apos;s 24-hour floodlit football turf &amp; cricket nets. Live slot availability,
-              30% Razorpay advance, and instant confirmation.
+              30% advance or 100% online via Razorpay, and instant confirmation.
             </p>
           </div>
 
