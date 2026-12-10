@@ -129,7 +129,7 @@ export default function AdminCalendarPage() {
         </div>
       }
     >
-      {({ role }) => (
+      {({ role, isOnline }) => (
         <div className="space-y-5">
           {/* Legend */}
           <div className="flex flex-wrap items-center gap-2 text-[11px]">
@@ -185,7 +185,7 @@ export default function AdminCalendarPage() {
                     />
                     <button
                       type="button"
-                      disabled={!selectedToBlock.length}
+                      disabled={!selectedToBlock.length || !isOnline}
                       onClick={handleBlockSelected}
                       data-testid="block-selected-slots-btn"
                       className="min-h-[38px] rounded-xl bg-red-500 text-white px-3.5 text-xs font-bold disabled:opacity-40"
@@ -194,8 +194,9 @@ export default function AdminCalendarPage() {
                     </button>
                     <button
                       type="button"
+                      disabled={!isOnline}
                       onClick={handleUnblockDay}
-                      className="min-h-[38px] inline-flex items-center gap-1 rounded-xl border border-white/15 px-3 text-xs text-white/80 hover:border-[#9EFF00]"
+                      className="min-h-[38px] inline-flex items-center gap-1 rounded-xl border border-white/15 px-3 text-xs text-white/80 hover:border-[#9EFF00] disabled:opacity-40"
                     >
                       <Unlock className="w-3.5 h-3.5" />
                       Clear Day Blocks

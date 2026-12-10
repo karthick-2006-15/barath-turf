@@ -38,6 +38,10 @@ export default function CollectBalanceModal({ booking, onClose, onSuccess }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    if (!navigator.onLine) {
+      setError('You are offline. A live connection is required to record venue payments.');
+      return;
+    }
     if (!isValidAmount) {
       setError(`Enter a valid amount between ₹1 and ${formatINR(remaining)}.`);
       return;
@@ -202,7 +206,7 @@ export default function CollectBalanceModal({ booking, onClose, onSuccess }) {
             </button>
             <button
               type="submit"
-              disabled={submitting || !isValidAmount}
+              disabled={submitting || !isValidAmount || !navigator.onLine}
               data-testid="confirm-collect-btn"
               className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#9EFF00] text-black px-4 py-2.5 text-xs font-black uppercase tracking-wider hover:bg-[#b6ff47] disabled:opacity-50"
             >

@@ -105,3 +105,34 @@ async def sync_customer_summary(db, raw_phone: str, fallback_name: str = "") -> 
         },
         upsert=True,
     )
+
+
+async def emit_admin_alert(
+    db,
+    *,
+    event_type: str,
+    title: str,
+    body: str,
+    booking_id: str = "",
+    target_route: str = "/admin/bookings",
+) -> str:
+    """
+    Create a privacy-safe operational notification for staff/admins.
+    SECURITY: Never store customer phone numbers or private PII in alert payloads.
+    """
+    notif_id = f"NTF-{uuid.uuid4().hex[:12].upper()}"
+    doc = {
+        "notif_id": notif_id,
+        "event_type": event_type,
+        "title": (title or "")[:100],
+        "body": (body or "")[:180],
+        "booking_id": booking_id,
+        "target_route": target_route if target_route.startswith("/admin") else "/admin/bookings",
+        "read_by": [],
+        "created_at": _now_iso(),
+    }
+    try:
+        await db.admin_notifications.insert_one(doc)
+    except Exception as exc:
+        logger.warning("Failed to record admin alert (%s): %s", event_type, exc)
+    return notif_id

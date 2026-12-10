@@ -110,14 +110,15 @@ export default function AdminStaffPage() {
     <AdminLayout
       title="Staff Management & Activity"
       subtitle="Role-based team accounts (Owner, Admin, Staff) and venue collection audit trail"
-      actions={({ role }) => (
+      actions={({ role, isOnline }) => (
         <div className="flex items-center gap-2">
           {role === 'OWNER' && (
             <button
               type="button"
+              disabled={!isOnline}
               onClick={() => setShowAdd(true)}
               data-testid="add-staff-btn"
-              className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl bg-[#9EFF00] text-black px-3.5 text-xs font-black uppercase tracking-wider hover:bg-[#b5ff47]"
+              className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl bg-[#9EFF00] text-black px-3.5 text-xs font-black uppercase tracking-wider hover:bg-[#b5ff47] disabled:opacity-40"
             >
               <UserPlus className="w-3.5 h-3.5" />
               Add Staff
@@ -125,15 +126,16 @@ export default function AdminStaffPage() {
           )}
           <button
             type="button"
+            disabled={!isOnline}
             onClick={loadData}
-            className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 text-xs text-white"
+            className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 text-xs text-white disabled:opacity-40"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           </button>
         </div>
       )}
     >
-      {({ role }) => (
+      {({ role, isOnline }) => (
         <div className="space-y-6">
           {msg && (
             <div className="rounded-xl border border-[#9EFF00]/30 bg-[#9EFF00]/10 px-4 py-2.5 text-xs text-[#9EFF00]">

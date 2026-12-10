@@ -133,6 +133,8 @@ async def _clean_db():
         "admin_users",
         "admin_sessions",
         "bootstrap_locks",
+        "admin_notifications",
+        "admin_push_subscriptions",
     ]:
         await db[col].delete_many({})
     return db
@@ -769,3 +771,120 @@ def test_flex_06_one_time_owner_bootstrap_and_lockout(env, monkeypatch):
     logs = client.get("/api/admin/audit-logs?action=OWNER_BOOTSTRAPPED").json()["items"]
     assert len(logs) == 1
     assert logs[0]["actor_email"] == "founder@apexarena.test"
+
+
+def test_flex_07_pwa_overview_kpis_sanitized_alerts_and_push_subscriptions(env):
+    """
+    Verify PWA Admin backend extensions:
+    - /api/admin/overview distinguishes online_advance_collected, full_online_payments, cash_collected, upi_collected
+    - /api/admin/alerts records sanitized events for booking confirmation, online pay, venue collection, and cancellation (zero PII)
+    - /api/admin/push/subscribe requires auth & HTTPS endpoint
+    """
+    client, fake_rzp, _ = env
+    owner_tok = _seed_session(client, "owner@apex.test", "OWNER", "Owner")
+    target_date = _weekday_date(2)
+
+    # 1. Confirm a 30% ADVANCE booking (slot 1 night = ₹900 -> ₹270 online, ₹630 pending)
+    r_adv = client.post(
+        "/api/payments/razorpay/create-order",
+        json={
+            "booking_date": target_date,
+            "slot_ids": [1],
+            "customer_name": "Privacy Test One",
+            "customer_phone": "9876501234",
+            "payment_option": "ADVANCE",
+        },
+    ).json()
+    p_adv = fake_rzp.seed_payment(r_adv["razorpay_order_id"], status="captured", amount_paise=27000)
+    client.post(
+        "/api/payments/razorpay/verify",
+        json={
+            "booking_id": r_adv["booking_id"],
+            "razorpay_order_id": r_adv["razorpay_order_id"],
+            "razorpay_payment_id": p_adv["id"],
+            "razorpay_signature": _sign_checkout(r_adv["razorpay_order_id"], p_adv["id"]),
+        },
+    )
+
+    # 2. Confirm a 100% FULL booking (slot 16 morning = ₹700)
+    r_full = client.post(
+        "/api/payments/razorpay/create-order",
+        json={
+            "booking_date": target_date,
+            "slot_ids": [16],
+            "customer_name": "Privacy Test Two",
+            "customer_phone": "9876505678",
+            "payment_option": "FULL",
+        },
+    ).json()
+    p_full = fake_rzp.seed_payment(r_full["razorpay_order_id"], status="captured", amount_paise=70000)
+    client.post(
+        "/api/payments/razorpay/verify",
+        json={
+            "booking_id": r_full["booking_id"],
+            "razorpay_order_id": r_full["razorpay_order_id"],
+            "razorpay_payment_id": p_full["id"],
+            "razorpay_signature": _sign_checkout(r_full["razorpay_order_id"], p_full["id"]),
+        },
+    )
+
+    # 3. Collect CASH (₹300) and UPI (₹330) for r_adv, then cancel r_full
+    client.cookies.set("session_token", owner_tok)
+    assert (
+        client.post(
+            f"/api/admin/bookings/{r_adv['booking_id']}/collect-balance",
+            json={"amount": 300, "method": "CASH", "idempotency_key": "pwa_cash_1"},
+        ).status_code
+        == 200
+    )
+    assert (
+        client.post(
+            f"/api/admin/bookings/{r_adv['booking_id']}/collect-balance",
+            json={"amount": 330, "method": "UPI", "idempotency_key": "pwa_upi_1"},
+        ).status_code
+        == 200
+    )
+    assert client.patch(f"/api/admin/bookings/{r_full['booking_id']}/cancel").status_code == 200
+
+    # Verify KPI breakdown over custom range for target_date
+    ov = client.get(f"/api/admin/overview?range=custom&start_date={target_date}&end_date={target_date}").json()
+    assert ov["online_advance_collected"] == 270
+    assert ov["full_online_payments"] == 0  # r_full was cancelled; only confirmed count toward collected totals
+    assert ov["cash_collected"] == 300
+    assert ov["upi_collected"] == 330
+    assert ov["cancelled_bookings"] == 1
+
+    # Verify alerts stream has all 4 event types & NEVER exposes phone numbers or customer PII
+    alerts_res = client.get("/api/admin/alerts")
+    assert alerts_res.status_code == 200
+    items = alerts_res.json()["items"]
+    ev_types = {a["event_type"] for a in items}
+    assert {
+        "BOOKING_CONFIRMED",
+        "ONLINE_PAYMENT_RECEIVED",
+        "VENUE_BALANCE_COLLECTED",
+        "BOOKING_CANCELLED",
+    }.issubset(ev_types)
+    serialized = json.dumps(items)
+    assert "9876501234" not in serialized
+    assert "9876505678" not in serialized
+    assert "Privacy Test" not in serialized
+
+    assert client.post("/api/admin/alerts/read").status_code == 200
+    assert client.get("/api/admin/alerts").json()["unread_count"] == 0
+
+    # Push subscription validation & persistence
+    bad_push = client.post("/api/admin/push/subscribe", json={"endpoint": "http://insecure.local"})
+    assert bad_push.status_code == 400
+    ok_push = client.post(
+        "/api/admin/push/subscribe",
+        json={"endpoint": "https://web.push.apple.com/test-sub-1", "platform": "ios-pwa"},
+    )
+    assert ok_push.status_code == 200 and ok_push.json()["subscribed"] is True
+    del_push = client.delete("/api/admin/push/subscribe")
+    assert del_push.status_code == 200 and del_push.json()["subscribed"] is False
+
+    # Unauthenticated alerts & push access denied
+    client.cookies.clear()
+    assert client.get("/api/admin/alerts").status_code == 401
+    assert client.post("/api/admin/push/subscribe", json={"endpoint": "https://example.com"}).status_code == 401

@@ -1,19 +1,28 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { Lock, Mail, Loader2, AlertCircle } from 'lucide-react';
+import { Lock, Mail, Loader2, AlertCircle, Download, WifiOff } from 'lucide-react';
 import { API } from '@/lib/api';
+import { useAdminPwa } from '@/hooks/useAdminPwa';
+import AdminInstallModal from '@/components/admin/AdminInstallModal';
 
 // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
 export default function AdminLogin() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const pwa = useAdminPwa();
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [installOpen, setInstallOpen] = useState(false);
+
+  const isExpired = new URLSearchParams(location.search).get('expired') === '1';
 
   useEffect(() => {
+    if (!pwa.isOnline) return undefined;
     let active = true;
     axios
       .get(`${API}/auth/me`, { withCredentials: true })
@@ -26,7 +35,7 @@ export default function AdminLogin() {
     return () => {
       active = false;
     };
-  }, [navigate]);
+  }, [navigate, pwa.isOnline]);
 
   const handleLogin = () => {
     const redirectUrl = window.location.origin + '/admin';
@@ -36,6 +45,10 @@ export default function AdminLogin() {
   const handleStaffLogin = async (e) => {
     e.preventDefault();
     setError('');
+    if (!pwa.isOnline) {
+      setError('You are offline. Connect to internet before signing in.');
+      return;
+    }
     if (!email.trim() || !password) {
       setError('Enter your staff email and password.');
       return;
@@ -56,7 +69,7 @@ export default function AdminLogin() {
   };
 
   return (
-    <div className="min-h-screen bg-black text-white relative overflow-hidden flex items-center justify-center px-4 py-8">
+    <div className="min-h-screen bg-black text-white relative overflow-hidden flex items-center justify-center px-4 py-8 pt-[calc(24px+env(safe-area-inset-top))] pb-[calc(24px+env(safe-area-inset-bottom))]">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(158,255,0,0.12),transparent_60%)]" />
       <div
         className="pointer-events-none absolute inset-0 opacity-[0.04]"
@@ -85,7 +98,7 @@ export default function AdminLogin() {
             className="text-[10px] uppercase tracking-[0.35em] text-white/40 mb-2"
             style={{ fontFamily: 'Orbitron, sans-serif' }}
           >
-            Apex Sports Arena · Portal
+            Apex Sports Arena · Admin App
           </div>
           <h1
             className="font-black leading-tight tracking-tight text-white text-2xl sm:text-3xl"
@@ -97,6 +110,23 @@ export default function AdminLogin() {
             Role-based access for Owner, Arena Admin, and Venue Staff.
           </p>
         </div>
+
+        {!pwa.isOnline && (
+          <div className="mb-4 flex items-start gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-200">
+            <WifiOff className="w-4 h-4 shrink-0 mt-0.5 text-amber-300" />
+            <span>Offline detected. Live internet is required to authenticate securely.</span>
+          </div>
+        )}
+
+        {isExpired && !error && (
+          <div
+            data-testid="session-expired-notice"
+            className="mb-4 flex items-start gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-200"
+          >
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-300" />
+            <span>Your session expired or was signed out. Please sign in again.</span>
+          </div>
+        )}
 
         <form onSubmit={handleStaffLogin} className="space-y-4">
           {error && (
@@ -155,7 +185,7 @@ export default function AdminLogin() {
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || !pwa.isOnline}
             data-testid="staff-login-btn"
             className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#9EFF00] text-black px-5 py-3 text-xs sm:text-sm font-black uppercase tracking-wider hover:bg-[#b5ff47] transition-colors disabled:opacity-60"
             style={{ fontFamily: 'Orbitron, sans-serif' }}
@@ -174,8 +204,9 @@ export default function AdminLogin() {
         <button
           type="button"
           onClick={handleLogin}
+          disabled={!pwa.isOnline}
           data-testid="google-login-btn"
-          className="w-full min-h-[44px] inline-flex items-center justify-center gap-3 rounded-xl border border-white/15 bg-white text-black px-5 py-3 text-xs sm:text-sm font-bold hover:bg-[#9EFF00] transition-colors"
+          className="w-full min-h-[44px] inline-flex items-center justify-center gap-3 rounded-xl border border-white/15 bg-white text-black px-5 py-3 text-xs sm:text-sm font-bold hover:bg-[#9EFF00] transition-colors disabled:opacity-50"
           style={{ fontFamily: 'Orbitron, sans-serif' }}
         >
           <svg width="17" height="17" viewBox="0 0 24 24">
@@ -187,12 +218,27 @@ export default function AdminLogin() {
           Whitelisted Admin Google Sign-In
         </button>
 
-        <div className="mt-6 text-center text-xs text-white/45">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-2 text-xs text-white/55">
           <Link to="/" className="hover:text-[#9EFF00] transition-colors">
-            ← Return to Apex Sports Arena
+            ← Public Arena Site
           </Link>
+          <button
+            type="button"
+            onClick={() => setInstallOpen(true)}
+            data-testid="login-install-pwa-btn"
+            className="inline-flex items-center gap-1.5 text-[#9EFF00] font-semibold hover:underline"
+          >
+            <Download className="w-3.5 h-3.5" />
+            {pwa.isInstalled ? 'Installed App' : 'Install Apex Admin'}
+          </button>
         </div>
       </motion.div>
+
+      <AdminInstallModal
+        open={installOpen}
+        onClose={() => setInstallOpen(false)}
+        pwa={pwa}
+      />
     </div>
   );
 }

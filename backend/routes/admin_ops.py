@@ -19,7 +19,7 @@ if str(BACKEND_DIR) not in sys.path:
 
 from database import get_db
 from routes.auth import VALID_ROLES, hash_password, require_roles
-from services.audit import log_audit_event, sync_customer_summary
+from services.audit import emit_admin_alert, log_audit_event, sync_customer_summary
 from services.notifications import normalize_indian_phone, send_venue_collection_receipt
 from services.pricing import CANONICAL_SLOTS, parse_booking_date
 from services.slot_locks import release_expired_locks
@@ -150,14 +150,21 @@ async def admin_overview(
 
     total_rev_p = 0
     online_p = 0
+    online_advance_p = 0
+    full_online_p = 0
     venue_p = 0
     pending_p = 0
     trend_map: Dict[str, Dict[str, int]] = {}
 
     for b in confirmed:
         snap = _booking_paise_snapshot(b)
+        p_opt = (b.get("payment_option") or ("FULL" if snap["remaining_paise"] == 0 and snap["online_paise"] > 0 else "ADVANCE")).upper()
         total_rev_p += snap["total_paise"]
         online_p += snap["online_paise"]
+        if p_opt == "FULL":
+            full_online_p += snap["online_paise"]
+        else:
+            online_advance_p += snap["online_paise"]
         venue_p += snap["venue_paise"]
         pending_p += snap["remaining_paise"]
 
@@ -180,6 +187,25 @@ async def admin_overview(
         row["pending_balance"] += snap["remaining_paise"] // 100
         row["bookings_count"] += 1
 
+    confirmed_ids = [b["booking_id"] for b in confirmed]
+    cash_collected_p = 0
+    upi_collected_p = 0
+    card_other_collected_p = 0
+    if confirmed_ids:
+        venue_txs = await db.payments.find(
+            {"booking_id": {"$in": confirmed_ids}, "payment_type": "VENUE_BALANCE"},
+            {"_id": 0, "method": 1, "amount_paise": 1, "amount": 1},
+        ).to_list(5000)
+        for tx in venue_txs:
+            amt_p = int(tx.get("amount_paise") or int(tx.get("amount", 0)) * 100)
+            m = (tx.get("method") or "").upper()
+            if m == "CASH":
+                cash_collected_p += amt_p
+            elif m == "UPI":
+                upi_collected_p += amt_p
+            else:
+                card_other_collected_p += amt_p
+
     # Slot counts for target day (today, or single selected day when range is today/yesterday/custom single)
     slot_ref_date = s_date if s_date == e_date else today
     locks = await db.slot_locks.find({"booking_date": slot_ref_date}, {"_id": 0}).to_list(100)
@@ -200,7 +226,12 @@ async def admin_overview(
         "total_bookings": len(confirmed),
         "total_revenue": total_rev_p // 100,
         "online_collected": online_p // 100,
+        "online_advance_collected": online_advance_p // 100,
+        "full_online_payments": full_online_p // 100,
         "venue_collected": venue_p // 100,
+        "cash_collected": cash_collected_p // 100,
+        "upi_collected": upi_collected_p // 100,
+        "card_other_collected": card_other_collected_p // 100,
         "pending_balance": pending_p // 100,
         "available_slots": available_slots,
         "booked_slots": len(booked_ids),
@@ -486,6 +517,14 @@ async def collect_remaining_balance(
         previous_value={"remaining_balance_paise": snap["remaining_paise"], "settlement_status": booking.get("settlement_status", "PARTIALLY_PAID")},
         new_value={"collected_paise": amount_paise, "method": method, "remaining_balance_paise": new_remaining_paise, "settlement_status": new_settlement},
         reason=(payload.notes or f"Venue {method} collection").strip(),
+    )
+    await emit_admin_alert(
+        db,
+        event_type="VENUE_BALANCE_COLLECTED",
+        title=f"Venue Collection ₹{int(payload.amount)} ({method})",
+        body=f"Collected for {booking_id}. Remaining balance: ₹{new_remaining_paise // 100}.",
+        booking_id=booking_id,
+        target_route="/admin/payments",
     )
 
     receipt_result = None
@@ -1287,3 +1326,80 @@ async def admin_update_settings(payload: ArenaSettingsUpdate, request: Request):
     )
     merged = await db.settings.find_one({"settings_id": "arena_config"}, {"_id": 0})
     return {**DEFAULT_SETTINGS, **(merged or {})}
+
+
+# ---------- Part 8: Admin Alerts & Web Push Subscriptions (Non-PII) ----------
+
+class PushSubscriptionRequest(BaseModel):
+    endpoint: str
+    keys: Optional[Dict[str, str]] = None
+    platform: Optional[str] = ""
+
+
+@router.get("/alerts")
+async def admin_list_alerts(request: Request, limit: int = Query(25, ge=1, le=100)):
+    """Fetch recent sanitized admin operational notifications (no customer PII)."""
+    user = await require_roles(request, "OWNER", "ADMIN", "STAFF")
+    db = get_db()
+    docs = (
+        await db.admin_notifications.find({}, {"_id": 0})
+        .sort("created_at", -1)
+        .limit(limit)
+        .to_list(limit)
+    )
+    uid = user["user_id"]
+    unread = sum(1 for d in docs if uid not in (d.get("read_by") or []))
+    for d in docs:
+        d["is_read"] = uid in (d.get("read_by") or [])
+        d.pop("read_by", None)
+    return {"items": docs, "unread_count": unread}
+
+
+@router.post("/alerts/read")
+async def admin_mark_alerts_read(request: Request):
+    """Mark operational notifications as read for the signed-in admin/staff user."""
+    user = await require_roles(request, "OWNER", "ADMIN", "STAFF")
+    db = get_db()
+    await db.admin_notifications.update_many(
+        {"read_by": {"$ne": user["user_id"]}},
+        {"$addToSet": {"read_by": user["user_id"]}},
+    )
+    return {"ok": True}
+
+
+@router.post("/push/subscribe")
+async def admin_register_push_subscription(payload: PushSubscriptionRequest, request: Request):
+    """Store a browser/PWA push subscription cleanly scoped to the authenticated user."""
+    user = await require_roles(request, "OWNER", "ADMIN", "STAFF")
+    db = get_db()
+    endpoint = (payload.endpoint or "").strip()
+    if not endpoint.startswith("https://"):
+        raise HTTPException(status_code=400, detail="Valid HTTPS push endpoint is required")
+
+    await db.admin_push_subscriptions.update_one(
+        {"user_id": user["user_id"], "endpoint": endpoint},
+        {
+            "$set": {
+                "user_id": user["user_id"],
+                "role": user["role"],
+                "endpoint": endpoint,
+                "keys": payload.keys or {},
+                "platform": (payload.platform or "")[:80],
+                "updated_at": _now_iso(),
+            }
+        },
+        upsert=True,
+    )
+    return {"subscribed": True}
+
+
+@router.delete("/push/subscribe")
+async def admin_unregister_push_subscription(request: Request, endpoint: Optional[str] = None):
+    """Remove push subscriptions on opt-out or logout."""
+    user = await require_roles(request, "OWNER", "ADMIN", "STAFF")
+    db = get_db()
+    query: Dict[str, Any] = {"user_id": user["user_id"]}
+    if endpoint:
+        query["endpoint"] = endpoint
+    await db.admin_push_subscriptions.delete_many(query)
+    return {"subscribed": False}

@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Apex Admin" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/admin-icons/apple-touch-icon-180.png" />
+    <title>Offline · Apex Admin</title>
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        background: #000000;
+        color: #ffffff;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));
+      }
+      .card {
+        width: 100%;
+        max-width: 420px;
+        background: #0b0b0b;
+        border: 1px solid rgba(158, 255, 0, 0.3);
+        border-radius: 20px;
+        padding: 28px 24px;
+        text-align: center;
+      }
+      .mark {
+        width: 44px;
+        height: 44px;
+        margin: 0 auto 18px;
+        position: relative;
+      }
+      .mark::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border: 3px solid #9eff00;
+        transform: rotate(45deg);
+      }
+      .mark::after {
+        content: "";
+        position: absolute;
+        inset: 12px;
+        background: #9eff00;
+        transform: rotate(45deg);
+      }
+      .badge {
+        display: inline-block;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #f59e0b;
+        background: rgba(245, 158, 11, 0.12);
+        border: 1px solid rgba(245, 158, 11, 0.35);
+        padding: 5px 12px;
+        border-radius: 999px;
+      }
+      h1 {
+        font-size: 21px;
+        margin: 14px 0 8px;
+        letter-spacing: -0.01em;
+      }
+      p {
+        font-size: 14px;
+        line-height: 1.55;
+        color: rgba(255, 255, 255, 0.72);
+        margin: 0 0 18px;
+      }
+      .security-note {
+        font-size: 12px;
+        color: rgba(255, 255, 255, 0.6);
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 12px;
+        padding: 12px;
+        margin-bottom: 20px;
+        text-align: left;
+      }
+      button {
+        width: 100%;
+        min-height: 46px;
+        border: 0;
+        border-radius: 999px;
+        background: #9eff00;
+        color: #000000;
+        font-size: 13px;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <div class="mark" aria-hidden="true"></div>
+      <span class="badge">Offline Mode</span>
+      <h1>Apex Admin Needs Live Internet</h1>
+      <p>
+        Your device appears to be offline or unable to reach the Apex Sports Arena server.
+      </p>
+      <div class="security-note">
+        <strong>Security Guard Active:</strong> Booking confirmations, Razorpay status,
+        financial reports, and venue balance collections are never cached or recorded offline.
+      </div>
+      <button type="button" onclick="window.location.reload()">Retry Connection</button>
+    </main>
+  </body>
+</html>

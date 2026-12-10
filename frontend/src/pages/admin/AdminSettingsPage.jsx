@@ -80,7 +80,7 @@ export default function AdminSettingsPage() {
         </button>
       }
     >
-      {({ role }) => (
+      {({ role, isOnline }) => (
         <div className="space-y-6">
           {msg && (
             <div className="rounded-xl border border-[#9EFF00]/30 bg-[#9EFF00]/10 px-4 py-2.5 text-xs text-[#9EFF00]">
@@ -144,8 +144,8 @@ export default function AdminSettingsPage() {
 
               <button
                 type="submit"
-                disabled={saving}
-                className="min-h-[40px] inline-flex items-center gap-2 rounded-xl bg-[#9EFF00] text-black px-4 text-xs font-black uppercase tracking-wider hover:bg-[#b5ff47]"
+                disabled={saving || !isOnline}
+                className="min-h-[40px] inline-flex items-center gap-2 rounded-xl bg-[#9EFF00] text-black px-4 text-xs font-black uppercase tracking-wider hover:bg-[#b5ff47] disabled:opacity-40"
               >
                 <Save className="w-3.5 h-3.5" />
                 {saving ? 'Saving...' : 'Save Settings'}
@@ -173,7 +173,8 @@ export default function AdminSettingsPage() {
                 <option value="BALANCE_UPDATED">Balance Updated</option>
                 <option value="PAYMENT_ADJUSTMENT_MADE">Owner Adjustment</option>
                 <option value="SLOT_BLOCKED">Slot Blocked</option>
-                <option value="STAFF_CREATED">Staff Created</option>
+                <option value="OWNER_BOOTSTRAPPED">Owner Bootstrapped</option>
+                <option value="STAFF_ACCOUNT_CREATED">Staff Created</option>
                 <option value="STAFF_PERMISSIONS_CHANGED">Staff Permissions Changed</option>
               </select>
             </div>

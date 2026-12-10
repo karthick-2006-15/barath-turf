@@ -233,6 +233,8 @@ async def ensure_indexes(db=None):
     await target_db.admin_users.create_index([("email", ASCENDING)], unique=True)
     await target_db.admin_sessions.create_index([("session_token", ASCENDING)], unique=True)
     await target_db.bootstrap_locks.create_index([("lock_key", ASCENDING)], unique=True)
+    await target_db.admin_notifications.create_index([("created_at", DESCENDING)])
+    await target_db.admin_push_subscriptions.create_index([("user_id", ASCENDING), ("endpoint", ASCENDING)], unique=True)
 
 
 def close_db():

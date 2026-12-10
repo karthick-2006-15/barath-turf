@@ -14,7 +14,7 @@ from database import get_db
 from models.booking import Booking, BookingCreate
 from routes.auth import get_current_user, require_roles
 from routes.payments import mask_phone_number
-from services.audit import log_audit_event, sync_customer_summary
+from services.audit import emit_admin_alert, log_audit_event, sync_customer_summary
 from services.pricing import CANONICAL_SLOTS, get_slot_price, is_weekend_date, parse_booking_date
 from services.slot_locks import release_expired_locks, release_locks_for_bookings
 
@@ -211,5 +211,13 @@ async def cancel_booking(booking_id: str, request: Request):
         previous_value={"booking_status": existing.get("booking_status")},
         new_value={"booking_status": "CANCELLED"},
         reason="Cancelled via bookings endpoint",
+    )
+    await emit_admin_alert(
+        db,
+        event_type="BOOKING_CANCELLED",
+        title=f"Booking Cancelled · {booking_id}",
+        body=f"Slots on {existing.get('booking_date', '')} released to availability.",
+        booking_id=booking_id,
+        target_route="/admin/bookings",
     )
     return {"message": "Booking cancelled successfully. Slots are now available.", "booking_id": booking_id}

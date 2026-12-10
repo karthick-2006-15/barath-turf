@@ -19,7 +19,7 @@ if str(BACKEND_DIR) not in sys.path:
 
 from database import get_db
 from models.booking import Booking
-from services.audit import log_audit_event, sync_customer_summary
+from services.audit import emit_admin_alert, log_audit_event, sync_customer_summary
 from services.notifications import normalize_indian_phone, send_booking_confirmation_once
 from services.pricing import (
     calculate_booking_pricing_details,
@@ -392,6 +392,25 @@ async def _verify_and_confirm_captured_payment(
                 "payment_id": payment_id,
             },
             reason=f"Verified via {source}",
+        )
+        p_opt_cd = (cd.get("payment_option") or "ADVANCE").upper()
+        paid_inr_cd = int(cd.get("online_amount_paid") or cd.get("advance_paid") or 0)
+        plan_label = "100% Full Payment" if p_opt_cd == "FULL" else "30% Advance"
+        await emit_admin_alert(
+            db,
+            event_type="BOOKING_CONFIRMED",
+            title=f"Booking Confirmed · {cd['booking_id']}",
+            body=f"{cd.get('booking_date', '')} · ₹{paid_inr_cd} online ({plan_label}) verified.",
+            booking_id=cd["booking_id"],
+            target_route="/admin/bookings",
+        )
+        await emit_admin_alert(
+            db,
+            event_type="ONLINE_PAYMENT_RECEIVED",
+            title=f"Online Payment ₹{paid_inr_cd}",
+            body=f"{plan_label} verified for {cd['booking_id']} ({cd.get('booking_date', '')}).",
+            booking_id=cd["booking_id"],
+            target_route="/admin/payments",
         )
 
     notif_results = await _trigger_notifications_for_bookings(

@@ -16,7 +16,7 @@ if str(BACKEND_DIR) not in sys.path:
 from database import get_db
 from routes.auth import require_roles
 from routes.payments import _verify_and_confirm_captured_payment
-from services.audit import log_audit_event, sync_customer_summary
+from services.audit import emit_admin_alert, log_audit_event, sync_customer_summary
 from services.notifications import (
     normalize_indian_phone,
     send_booking_confirmation_once,
@@ -170,6 +170,14 @@ async def admin_cancel_booking(booking_id: str, request: Request):
         previous_value={"booking_status": existing.get("booking_status"), "payment_status": existing.get("payment_status")},
         new_value={"booking_status": "CANCELLED"},
         reason="Cancelled by administrator",
+    )
+    await emit_admin_alert(
+        db,
+        event_type="BOOKING_CANCELLED",
+        title=f"Booking Cancelled · {booking_id}",
+        body=f"Slots on {existing.get('booking_date', '')} released to availability.",
+        booking_id=booking_id,
+        target_route="/admin/bookings",
     )
     return {"message": "Booking cancelled and slots released", "booking_id": booking_id}
 

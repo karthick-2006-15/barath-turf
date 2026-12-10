@@ -22,16 +22,18 @@ import {
   Grid,
   RefreshCw,
   ArrowRight,
+  Smartphone,
+  Wallet,
 } from 'lucide-react';
 import AdminLayout, { formatINR } from '@/components/admin/AdminLayout';
 import { API } from '@/lib/api';
 
 const RANGE_OPTIONS = [
-  { id: 'today', label: 'Today' },
+  { id: 'today', label: 'Daily (Today)' },
   { id: 'yesterday', label: 'Yesterday' },
-  { id: 'week', label: 'This Week' },
-  { id: 'month', label: 'This Month' },
-  { id: 'custom', label: 'Custom Range' },
+  { id: 'week', label: 'Weekly' },
+  { id: 'month', label: 'Monthly' },
+  { id: 'custom', label: 'Custom' },
 ];
 
 export default function AdminOverviewPage() {
@@ -75,7 +77,7 @@ export default function AdminOverviewPage() {
 
   const kpis = [
     {
-      label: range === 'today' ? "Today's Total Bookings" : 'Total Bookings',
+      label: range === 'today' ? "Today's Bookings" : 'Total Bookings',
       value: data?.total_bookings ?? 0,
       icon: CalendarCheck,
       tone: 'text-white',
@@ -87,22 +89,34 @@ export default function AdminOverviewPage() {
       tone: 'text-[#9EFF00]',
     },
     {
-      label: 'Collected Online',
-      value: formatINR(data?.online_collected ?? 0),
-      icon: CreditCard,
+      label: 'Online Advance (30%)',
+      value: formatINR(data?.online_advance_collected ?? 0),
+      icon: Wallet,
       tone: 'text-emerald-400',
     },
     {
-      label: 'Collected at Venue',
-      value: formatINR(data?.venue_collected ?? 0),
+      label: 'Full Online (100%)',
+      value: formatINR(data?.full_online_payments ?? 0),
+      icon: CreditCard,
+      tone: 'text-emerald-300',
+    },
+    {
+      label: 'Venue Balance Pending',
+      value: formatINR(data?.pending_balance ?? 0),
+      icon: Clock,
+      tone: 'text-amber-400',
+    },
+    {
+      label: 'Cash at Venue',
+      value: formatINR(data?.cash_collected ?? 0),
       icon: Banknote,
       tone: 'text-sky-400',
     },
     {
-      label: 'Pending Balance',
-      value: formatINR(data?.pending_balance ?? 0),
-      icon: Clock,
-      tone: 'text-amber-400',
+      label: 'UPI at Venue',
+      value: formatINR(data?.upi_collected ?? 0),
+      icon: Smartphone,
+      tone: 'text-cyan-300',
     },
     {
       label: 'Available Slots',
@@ -124,6 +138,8 @@ export default function AdminOverviewPage() {
     },
   ];
 
+  const collectedTotal = Number(data?.online_collected ?? 0) + Number(data?.venue_collected ?? 0);
+
   return (
     <AdminLayout
       title="Operations & Financial Overview"
@@ -132,16 +148,17 @@ export default function AdminOverviewPage() {
           ? `Showing ${data.start_date}${data.end_date !== data.start_date ? ` to ${data.end_date}` : ''} · Live MongoDB totals`
           : 'Live metrics across bookings, payments, and slot inventory'
       }
-      actions={
+      actions={({ isOnline }) => (
         <button
           type="button"
           onClick={fetchOverview}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-medium text-white hover:border-[#9EFF00]/50 transition-colors"
+          disabled={!isOnline}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-medium text-white hover:border-[#9EFF00]/50 transition-colors disabled:opacity-45"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           Refresh
         </button>
-      }
+      )}
     >
       {({ role }) => (
         <div className="space-y-5">
@@ -153,7 +170,7 @@ export default function AdminOverviewPage() {
                 type="button"
                 onClick={() => setRange(opt.id)}
                 data-testid={`overview-range-${opt.id}`}
-                className={`min-h-[36px] rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                className={`min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                   range === opt.id
                     ? 'bg-[#9EFF00] text-black'
                     : 'bg-white/5 text-white/70 hover:text-white'
@@ -188,23 +205,23 @@ export default function AdminOverviewPage() {
             </div>
           )}
 
-          {/* 8 KPI Cards */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+          {/* 10 Complete KPI Cards */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
             {kpis.map((item) => {
               const Icon = item.icon;
               return (
                 <div
                   key={item.label}
-                  className="rounded-2xl border border-white/10 bg-[#0a0a0a] p-4 flex flex-col justify-between gap-2"
+                  className="rounded-2xl border border-white/10 bg-[#0a0a0a] p-3.5 sm:p-4 flex flex-col justify-between gap-2"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] uppercase tracking-wider text-white/50 font-medium">
+                    <span className="text-[10px] sm:text-[11px] uppercase tracking-wider text-white/55 font-medium leading-tight">
                       {item.label}
                     </span>
                     <Icon className={`w-4 h-4 shrink-0 ${item.tone}`} />
                   </div>
                   <div
-                    className={`text-xl sm:text-2xl font-black tracking-tight ${item.tone}`}
+                    className={`text-lg sm:text-xl font-black tracking-tight ${item.tone}`}
                     style={{ fontFamily: 'Orbitron, sans-serif' }}
                   >
                     {loading && !data ? '—' : item.value}
@@ -303,9 +320,9 @@ export default function AdminOverviewPage() {
 
               <div className="rounded-xl border border-[#9EFF00]/20 bg-[#9EFF00]/5 p-3 text-xs text-white/75">
                 <div className="font-semibold text-[#9EFF00] mb-1">
-                  Net Collected ({formatINR(data?.collected_total ?? 0)})
+                  Net Collected ({formatINR(collectedTotal)})
                 </div>
-                Pending dues of {formatINR(data?.pending_balance ?? 0)} are excluded from collected revenue until settled at the venue.
+                Pending dues of {formatINR(data?.pending_balance ?? 0)} remain excluded from collected revenue until settled at the venue.
               </div>
             </div>
           </div>

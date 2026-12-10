@@ -98,9 +98,13 @@ export default function AdminBookingsPage() {
   };
 
   const handleCancelBooking = async (booking) => {
+    if (!navigator.onLine) {
+      setError('Online connection required to cancel a booking.');
+      return;
+    }
     if (!window.confirm(`Cancel booking ${booking.booking_id} and release slots?`)) return;
     try {
-      await axios.post(
+      await axios.patch(
         `${API}/admin/bookings/${booking.booking_id}/cancel`,
         {},
         { withCredentials: true }
@@ -172,7 +176,7 @@ export default function AdminBookingsPage() {
         </div>
       }
     >
-      {({ role }) => (
+      {({ role, isOnline }) => (
         <div className="space-y-5">
           {/* Search & Filters */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 rounded-2xl border border-white/10 bg-[#0a0a0a] p-3">
@@ -327,9 +331,10 @@ export default function AdminBookingsPage() {
                                 b.booking_status === 'CONFIRMED' && (
                                   <button
                                     type="button"
+                                    disabled={!isOnline}
                                     onClick={() => setCollectTarget(b)}
                                     data-testid={`collect-btn-${b.booking_id}`}
-                                    className="inline-flex items-center gap-1 rounded-lg bg-[#9EFF00] text-black px-2.5 py-1 text-[11px] font-bold hover:bg-[#b5ff47]"
+                                    className="inline-flex items-center gap-1 rounded-lg bg-[#9EFF00] text-black px-2.5 py-1 text-[11px] font-bold hover:bg-[#b5ff47] disabled:opacity-40"
                                   >
                                     <Wallet className="w-3 h-3" />
                                     Collect
@@ -339,9 +344,10 @@ export default function AdminBookingsPage() {
                               {b.booking_status === 'CONFIRMED' && (
                                 <button
                                   type="button"
+                                  disabled={!isOnline}
                                   onClick={() => handleToggleArrival(b)}
                                   title="Toggle Customer Arrival"
-                                  className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium ${
+                                  className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium disabled:opacity-40 ${
                                     b.customer_arrived
                                       ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-300'
                                       : 'border-white/15 text-white/65 hover:text-white'
@@ -357,17 +363,19 @@ export default function AdminBookingsPage() {
                                   <>
                                     <button
                                       type="button"
+                                      disabled={!isOnline}
                                       onClick={() => handleRetryNotification(b)}
                                       title="Retry WhatsApp Confirmation"
-                                      className="p-1.5 rounded-lg border border-white/15 text-white/60 hover:text-[#9EFF00]"
+                                      className="p-1.5 rounded-lg border border-white/15 text-white/60 hover:text-[#9EFF00] disabled:opacity-40"
                                     >
                                       <MessageSquare className="w-3.5 h-3.5" />
                                     </button>
                                     <button
                                       type="button"
+                                      disabled={!isOnline}
                                       onClick={() => handleCancelBooking(b)}
                                       title="Cancel Booking"
-                                      className="p-1.5 rounded-lg border border-red-500/25 text-red-300 hover:bg-red-500/15"
+                                      className="p-1.5 rounded-lg border border-red-500/25 text-red-300 hover:bg-red-500/15 disabled:opacity-40"
                                     >
                                       <XCircle className="w-3.5 h-3.5" />
                                     </button>
@@ -377,6 +385,7 @@ export default function AdminBookingsPage() {
                               {role === 'OWNER' && (
                                 <button
                                   type="button"
+                                  disabled={!isOnline}
                                   onClick={() => setAdjustTarget(b)}
                                   title="Owner Adjustment / Refund"
                                   className="p-1.5 rounded-lg border border-purple-400/25 text-purple-300 hover:bg-purple-500/15"

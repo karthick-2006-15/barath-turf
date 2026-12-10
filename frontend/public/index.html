@@ -2,8 +2,25 @@
 <html lang="en">
     <head>
         <meta charset="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta name="theme-color" content="#000000" />
+        <script>
+            (function () {
+                if (window.location.pathname.indexOf("/admin") !== 0) return;
+                var h = document.head;
+                function add(tag, attrs) {
+                    var el = document.createElement(tag);
+                    for (var k in attrs) el.setAttribute(k, attrs[k]);
+                    h.appendChild(el);
+                }
+                add("link", { rel: "manifest", href: "/admin-manifest.webmanifest" });
+                add("link", { rel: "apple-touch-icon", sizes: "180x180", href: "/admin-icons/apple-touch-icon-180.png" });
+                add("meta", { name: "apple-mobile-web-app-capable", content: "yes" });
+                add("meta", { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" });
+                add("meta", { name: "apple-mobile-web-app-title", content: "Apex Admin" });
+                document.title = "Apex Admin | Apex Sports Arena";
+            })();
+        </script>
         <meta name="description" content="Apex Sports Arena — Chennai's 24/7 floodlit football turf and cricket practice nets. Instant online slot booking with Razorpay & WhatsApp confirmation." />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
