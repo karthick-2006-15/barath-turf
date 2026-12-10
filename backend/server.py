@@ -37,6 +37,18 @@ async def health_check():
         raise HTTPException(status_code=503, detail=f"Database unavailable: {type(exc).__name__}")
 
 
+@app.get("/", include_in_schema=False)
+async def service_root():
+    """Root probe for hosting platforms and container orchestrators."""
+    return {"status": "ok", "service": "Apex Sports Arena API", "health": "/api/health"}
+
+
+@app.get("/health", include_in_schema=False)
+async def root_health_check():
+    """Root health-check alias backed by live MongoDB verification."""
+    return await health_check()
+
+
 api_router.include_router(bookings.router)
 api_router.include_router(payments.router)
 api_router.include_router(contact.router)

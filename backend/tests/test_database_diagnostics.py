@@ -72,9 +72,17 @@ def test_get_db_enforces_certifi_tls_for_atlas_srv(monkeypatch):
 def test_health_endpoint_ok_and_503_on_failure(monkeypatch):
     database.close_db()
     with TestClient(srv.app) as client:
+        r_root = client.get("/")
+        assert r_root.status_code == 200
+        assert r_root.json()["status"] == "ok"
+
         r_ok = client.get("/api/health")
         assert r_ok.status_code == 200
         assert r_ok.json() == {"status": "ok", "database": "connected"}
+
+        r_alias = client.get("/health")
+        assert r_alias.status_code == 200
+        assert r_alias.json() == {"status": "ok", "database": "connected"}
 
         async def _fail_ping(db=None):
             raise database.ServerSelectionTimeoutError("SSL handshake failed")
@@ -83,4 +91,7 @@ def test_health_endpoint_ok_and_503_on_failure(monkeypatch):
         r_err = client.get("/api/health")
         assert r_err.status_code == 503
         assert "ServerSelectionTimeoutError" in r_err.json()["detail"]
+
+        r_alias_err = client.get("/health")
+        assert r_alias_err.status_code == 503
     database.close_db()
