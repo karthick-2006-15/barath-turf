@@ -36,7 +36,7 @@ export default function DateSelector({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <div className="font-display text-[10px] uppercase tracking-[0.24em] text-[#9EFF00]">
-            Step 01 · Select Date
+            Select Date
           </div>
           <h2 className="mt-0.5 font-display text-base sm:text-lg font-black text-white">
             {format(selectedDate, 'EEEE, dd MMM yyyy')}

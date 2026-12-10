@@ -2,8 +2,10 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { format, parseISO, startOfDay } from 'date-fns';
 import { AlertCircle, ArrowRight, CheckCircle2, ShieldCheck, X } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import axios from 'axios';
 import SiteLayout from '../components/layout/SiteLayout';
+import BookingStepper from '../components/booking/BookingStepper';
 import DateSelector from '../components/booking/DateSelector';
 import SlotGrid from '../components/booking/SlotGrid';
 import CustomerDetailsStep from '../components/booking/CustomerDetailsStep';
@@ -87,9 +89,10 @@ export default function BookPage() {
   }));
   const [fieldErrors, setFieldErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
-  const [bookingView, setBookingView] = useState(() =>
-    navState.startAtDetails && initialSlotIdsRef.current.length > 0 ? 'details' : 'slots'
+  const [stage, setStage] = useState(() =>
+    navState.startAtDetails && initialSlotIdsRef.current.length > 0 ? 2 : 1
   );
+  const prefersReducedMotion = useReducedMotion();
   const [pendingBookingId, setPendingBookingId] = useState(() =>
     sessionStorage.getItem('apex_pending_booking_id')
   );
@@ -115,6 +118,9 @@ export default function BookPage() {
       const matched = slots.filter((s) => wanted.has(s.id) && s.status === 'available');
       initialSlotIdsRef.current = [];
       setSelectedSlots(matched);
+      if (matched.length === 0) {
+        setStage(1);
+      }
       setHasHydratedSlots(true);
       return;
     }
@@ -153,7 +159,7 @@ export default function BookPage() {
     if (format(nextDate, 'yyyy-MM-dd') !== format(selectedDate, 'yyyy-MM-dd')) {
       initialSlotIdsRef.current = [];
       setSelectedSlots([]);
-      setBookingView('slots');
+      setStage(1);
       setSelectedDate(nextDate);
     }
   };
@@ -169,24 +175,28 @@ export default function BookPage() {
   };
 
   const removeSlot = (slotId) => {
-    setSelectedSlots((prev) => prev.filter((s) => s.id !== slotId));
+    setSelectedSlots((prev) => {
+      const next = prev.filter((s) => s.id !== slotId);
+      if (next.length === 0 && stage > 1) {
+        setStage(1);
+        setError('All selected slots were removed. Please pick at least one available slot.');
+      }
+      return next;
+    });
   };
+
+  const hasSlots = selectedSlots.length > 0;
+  const hasValidDetails = useMemo(() => {
+    const nameOk = Boolean(bookingDetails.name && bookingDetails.name.trim().length >= 2);
+    const digits = (bookingDetails.phone || '').replace(/\D/g, '');
+    return nameOk && digits.length >= 10 && digits.length <= 13;
+  }, [bookingDetails.name, bookingDetails.phone]);
 
   const totalPerWeek = selectedSlots.reduce((sum, s) => sum + (s.price || 0), 0);
   const advancePerWeek = Math.round(totalPerWeek * (advancePercent / 100));
   const displayTotal = recurring ? totalPerWeek * weeks : totalPerWeek;
   const displayAdvance = recurring ? advancePerWeek * weeks : advancePerWeek;
   const displayBalance = displayTotal - displayAdvance;
-
-  const handleContinueToDetails = () => {
-    if (selectedSlots.length === 0) {
-      setError('Please select at least one available time slot.');
-      return;
-    }
-    setError(null);
-    setBookingView('details');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
 
   const handleFieldChange = (field, value) => {
     setBookingDetails((prev) => ({ ...prev, [field]: value }));
@@ -209,17 +219,54 @@ export default function BookPage() {
     return Object.keys(nextErrors).length === 0;
   };
 
+  const handleSelectStage = (targetStage) => {
+    if (targetStage === 1) {
+      setError(null);
+      setStage(1);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    if (selectedSlots.length === 0) {
+      setStage(1);
+      setError('Please select at least one available time slot.');
+      return;
+    }
+
+    if (targetStage === 2) {
+      setError(null);
+      setStage(2);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    if (targetStage === 3) {
+      if (!validateForm()) {
+        setStage(2);
+        return;
+      }
+      setError(null);
+      setStage(3);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const handleContinueToDetails = () => {
+    handleSelectStage(2);
+  };
+
   const handleProceedToPay = async (e) => {
     if (e) e.preventDefault();
     setError(null);
 
     if (selectedSlots.length === 0) {
       setError('Please select at least one time slot.');
-      setBookingView('slots');
+      setStage(1);
       return;
     }
 
     if (!validateForm()) {
+      setStage(2);
       return;
     }
 
@@ -328,7 +375,7 @@ export default function BookPage() {
           err.response?.data?.detail ||
             'One or more selected slots were just reserved by another player. Availability refreshed.'
         );
-        setBookingView('slots');
+        setStage(1);
       } else {
         setError(err.response?.data?.detail || 'Unable to initiate payment. Please try again.');
       }
@@ -338,57 +385,35 @@ export default function BookPage() {
   };
 
   return (
-    <SiteLayout extraBottomSpace={bookingView === 'slots'}>
+    <SiteLayout extraBottomSpace={stage === 1}>
       <section className="py-5 md:py-9">
         <div className="apex-container">
-          {/* Page Header & Step Switcher */}
-          <div className="flex flex-col gap-3 border-b border-white/10 pb-4 md:flex-row md:items-end md:justify-between">
-            <div>
-              <div className="font-display text-[10px] uppercase tracking-[0.24em] text-[#9EFF00]">
-                Online Slot Reservation
+          {/* Page Header & 3-Stage Stepper */}
+          <div className="space-y-4 border-b border-white/10 pb-5">
+            <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <div className="font-display text-[10px] uppercase tracking-[0.24em] text-[#9EFF00]">
+                  Online Slot Reservation
+                </div>
+                <h1
+                  className="mt-1 font-display font-black leading-[1.04] tracking-tight text-white"
+                  style={{ fontSize: 'clamp(1.45rem, 3.2vw, 2.35rem)' }}
+                >
+                  Book Your Slot
+                </h1>
               </div>
-              <h1
-                className="mt-1 font-display font-black leading-[1.04] tracking-tight text-white"
-                style={{ fontSize: 'clamp(1.45rem, 3.2vw, 2.35rem)' }}
-              >
-                Book Your Slot
-              </h1>
+
+              <span className="text-xs text-white/50">
+                3 quick steps · Server-verified Razorpay checkout
+              </span>
             </div>
 
-            <div
-              role="tablist"
-              aria-label="Booking steps"
-              className="grid grid-cols-2 sm:inline-flex gap-1.5 rounded-xl border border-white/15 bg-[#0a0a0a] p-1"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={bookingView === 'slots'}
-                onClick={() => setBookingView('slots')}
-                className={`min-h-[40px] rounded-lg px-3.5 py-1.5 font-display text-[10px] uppercase tracking-[0.12em] transition-colors ${
-                  bookingView === 'slots'
-                    ? 'bg-[#9EFF00] text-black font-bold'
-                    : 'text-white/75 hover:text-white'
-                }`}
-              >
-                1–3. Date &amp; Slots
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={bookingView === 'details'}
-                onClick={handleContinueToDetails}
-                className={`min-h-[40px] rounded-lg px-3.5 py-1.5 font-display text-[10px] uppercase tracking-[0.12em] transition-colors ${
-                  bookingView === 'details'
-                    ? 'bg-[#9EFF00] text-black font-bold'
-                    : selectedSlots.length > 0
-                    ? 'text-white hover:text-[#9EFF00]'
-                    : 'text-white/40'
-                }`}
-              >
-                4–6. Details &amp; Pay
-              </button>
-            </div>
+            <BookingStepper
+              currentStage={stage}
+              hasSlots={hasSlots}
+              hasValidDetails={hasValidDetails}
+              onSelectStage={handleSelectStage}
+            />
           </div>
 
           {pendingBookingId && (
@@ -442,8 +467,16 @@ export default function BookPage() {
           )}
 
           <div className="mt-4 md:mt-5">
-            {bookingView === 'slots' ? (
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-12 md:gap-5">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={stage}
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6 }}
+                transition={{ duration: prefersReducedMotion ? 0 : 0.18, ease: 'easeOut' }}
+              >
+                {stage === 1 && (
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-12 md:gap-5">
                 <div className="md:col-span-8 space-y-4">
                   <div className="rounded-2xl border border-white/10 bg-[#080808] p-3.5 md:p-5">
                     <DateSelector
@@ -478,7 +511,7 @@ export default function BookPage() {
                   <div className="sticky top-[70px] rounded-2xl border border-white/15 bg-[#0a0a0a] p-4 md:p-5">
                     <div className="flex items-center justify-between border-b border-white/10 pb-3">
                       <span className="font-display text-[11px] uppercase tracking-[0.22em] text-[#9EFF00]">
-                        Step 03 · Price Calculation
+                        Price Summary
                       </span>
                       <span className="text-xs text-white/55">
                         {isWeekend ? 'Weekend' : 'Weekday'}
@@ -563,7 +596,7 @@ export default function BookPage() {
                         data-testid="continue-to-book-btn"
                         className="mt-4 flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-[#9EFF00] px-5 py-3 font-display text-xs font-bold uppercase tracking-[0.14em] text-black transition-transform hover:scale-[1.01] disabled:bg-white/15 disabled:text-white/40 disabled:cursor-not-allowed"
                       >
-                        <span>{selectedSlots.length === 0 ? 'Select a Slot' : 'Continue to Details'}</span>
+                        <span>{selectedSlots.length === 0 ? 'Select a Slot' : 'Continue to Your Details'}</span>
                         <ArrowRight size={14} aria-hidden="true" />
                       </button>
 
@@ -575,25 +608,53 @@ export default function BookPage() {
                   </div>
                 </aside>
               </div>
-            ) : (
-              <CustomerDetailsStep
-                selectedDate={selectedDate}
-                selectedSlots={selectedSlots}
-                recurring={recurring}
-                weeks={weeks}
-                advancePercent={advancePercent}
-                paymentOption={paymentOption}
-                onChangePaymentOption={setPaymentOption}
-                bookingDetails={bookingDetails}
-                fieldErrors={fieldErrors}
-                onChangeField={handleFieldChange}
-                onRemoveSlot={removeSlot}
-                onBackToSlots={() => setBookingView('slots')}
-                onProceedToPay={handleProceedToPay}
-                submitting={submitting}
-                error={error}
-              />
-            )}
+                )}
+
+                {stage === 2 && (
+                  <CustomerDetailsStep
+                    mode="details"
+                    selectedDate={selectedDate}
+                    selectedSlots={selectedSlots}
+                    recurring={recurring}
+                    weeks={weeks}
+                    advancePercent={advancePercent}
+                    paymentOption={paymentOption}
+                    onChangePaymentOption={setPaymentOption}
+                    bookingDetails={bookingDetails}
+                    fieldErrors={fieldErrors}
+                    onChangeField={handleFieldChange}
+                    onRemoveSlot={removeSlot}
+                    onBackToSlots={() => handleSelectStage(1)}
+                    onContinueToReview={() => handleSelectStage(3)}
+                    onProceedToPay={handleProceedToPay}
+                    submitting={submitting}
+                    error={error}
+                  />
+                )}
+
+                {stage === 3 && (
+                  <CustomerDetailsStep
+                    mode="review"
+                    selectedDate={selectedDate}
+                    selectedSlots={selectedSlots}
+                    recurring={recurring}
+                    weeks={weeks}
+                    advancePercent={advancePercent}
+                    paymentOption={paymentOption}
+                    onChangePaymentOption={setPaymentOption}
+                    bookingDetails={bookingDetails}
+                    fieldErrors={fieldErrors}
+                    onChangeField={handleFieldChange}
+                    onRemoveSlot={removeSlot}
+                    onBackToSlots={() => handleSelectStage(1)}
+                    onBackToDetails={() => handleSelectStage(2)}
+                    onProceedToPay={handleProceedToPay}
+                    submitting={submitting}
+                    error={error}
+                  />
+                )}
+              </motion.div>
+            </AnimatePresence>
           </div>
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#080808] px-3.5 py-2.5 text-xs text-white/60">
@@ -609,14 +670,14 @@ export default function BookPage() {
       </section>
 
       <MobileStickySummary
-        visible={bookingView === 'slots'}
+        visible={stage === 1}
         selectedDate={selectedDate}
         selectedSlots={selectedSlots}
         total={totalPerWeek}
         advance={advancePerWeek}
         recurring={recurring}
         weeks={weeks}
-        ctaLabel="Continue to Book"
+        ctaLabel="Continue to Details"
         onContinue={handleContinueToDetails}
       />
     </SiteLayout>
