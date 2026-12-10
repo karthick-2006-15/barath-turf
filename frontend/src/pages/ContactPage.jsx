@@ -10,9 +10,7 @@ import {
   Phone,
 } from 'lucide-react';
 import SiteLayout from '../components/layout/SiteLayout';
-
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-const API = `${BACKEND_URL}/api`;
+import { API } from '../lib/api';
 
 export default function ContactPage() {
   const [form, setForm] = useState({ name: '', phone: '', subject: '', message: '' });

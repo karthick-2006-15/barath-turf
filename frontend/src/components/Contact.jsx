@@ -2,9 +2,7 @@ import React, { useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { AlertCircle, CheckCircle2, MapPin, MessageCircle, Phone } from 'lucide-react';
 import axios from 'axios';
-
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-const API = `${BACKEND_URL}/api`;
+import { API } from '../lib/api';
 
 export default function Contact() {
   const prefersReducedMotion = useReducedMotion();

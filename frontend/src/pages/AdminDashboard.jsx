@@ -3,9 +3,7 @@ import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import axios from 'axios';
 import { Eye, EyeOff, Loader, LogOut, MessageCircle, RefreshCw, Send, ShieldCheck } from 'lucide-react';
-
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-const API = `${BACKEND_URL}/api`;
+import { API } from '../lib/api';
 
 const api = axios.create({ baseURL: API, withCredentials: true });
 

@@ -49,18 +49,43 @@ api_router.include_router(uploads.file_router)
 
 app.include_router(api_router)
 
-cors_origins = [
-    origin.strip()
-    for origin in os.environ.get("CORS_ORIGINS", "*").split(",")
-    if origin.strip()
+PROD_FRONTEND_ORIGINS = [
+    "https://apexsportarena.online",
+    "https://www.apexsportarena.online",
+    "https://barath-turf.flarelax.space",
 ]
+DEV_FRONTEND_ORIGINS = [
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+]
+
+raw_cors = [
+    origin.strip().rstrip("/")
+    for origin in os.environ.get("CORS_ORIGINS", "").split(",")
+    if origin.strip() and origin.strip() != "*"
+]
+if raw_cors:
+    cors_origins = list(dict.fromkeys([*raw_cors, *PROD_FRONTEND_ORIGINS]))
+else:
+    is_prod = os.environ.get("APP_ENV", "development").strip().lower() == "production"
+    cors_origins = list(PROD_FRONTEND_ORIGINS if is_prod else [*PROD_FRONTEND_ORIGINS, *DEV_FRONTEND_ORIGINS])
 
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
-    allow_origins=cors_origins or ["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=cors_origins,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=[
+        "Content-Type",
+        "Authorization",
+        "Accept",
+        "Origin",
+        "X-Requested-With",
+        "X-Session-ID",
+        "X-Bootstrap-Secret",
+        "X-Razorpay-Signature",
+        "X-Razorpay-Event-Id",
+    ],
 )
 
 logging.basicConfig(

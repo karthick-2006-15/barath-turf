@@ -9,9 +9,8 @@ import DateSelector from './booking/DateSelector';
 import SlotGrid from './booking/SlotGrid';
 import CustomerDetailsStep from './booking/CustomerDetailsStep';
 import MobileStickySummary from './booking/MobileStickySummary';
+import { API } from '../lib/api';
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-const API = `${BACKEND_URL}/api`;
 const DRAFT_KEY = 'apex_booking_draft';
 
 const loadRazorpayScript = () => {

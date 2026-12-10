@@ -7,6 +7,7 @@ import SmoothScroll from './components/SmoothScroll';
 import Header from './components/Header';
 import HomePage from './pages/HomePage';
 import SiteLayout from './components/layout/SiteLayout';
+import { API } from './lib/api';
 
 const BookPage = lazy(() => import('./pages/BookPage'));
 const PricingPage = lazy(() => import('./pages/PricingPage'));
@@ -24,9 +25,6 @@ const AdminReportsPage = lazy(() => import('./pages/admin/AdminReportsPage'));
 const AdminSettingsPage = lazy(() => import('./pages/admin/AdminSettingsPage'));
 const AdminLogin = lazy(() => import('./pages/AdminLogin'));
 const AuthCallback = lazy(() => import('./pages/AuthCallback'));
-
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-const API = `${BACKEND_URL}/api`;
 
 axios.defaults.withCredentials = true;
 

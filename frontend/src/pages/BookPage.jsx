@@ -9,9 +9,8 @@ import SlotGrid from '../components/booking/SlotGrid';
 import CustomerDetailsStep from '../components/booking/CustomerDetailsStep';
 import MobileStickySummary from '../components/booking/MobileStickySummary';
 import { useAvailability } from '../hooks/useAvailability';
+import { API } from '../lib/api';
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-const API = `${BACKEND_URL}/api`;
 const DRAFT_KEY = 'apex_booking_draft';
 
 const loadRazorpayScript = () => {
