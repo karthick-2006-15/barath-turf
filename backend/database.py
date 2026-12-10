@@ -11,8 +11,11 @@ def get_db():
     """Get the shared MongoDB database instance."""
     global _client, _db
     if _client is None:
-        mongo_url = os.environ["MONGO_URL"]
-        client_kwargs = {}
+        mongo_url = (os.environ.get("MONGO_URL") or "").strip()
+        if not mongo_url:
+            raise RuntimeError("MONGO_URL environment variable is not set")
+        db_name = (os.environ.get("DB_NAME") or "apex_sports_arena").strip()
+        client_kwargs = {"serverSelectionTimeoutMS": 10000}
         if (
             mongo_url.startswith("mongodb+srv://")
             or "tls=true" in mongo_url.lower()
@@ -22,7 +25,7 @@ def get_db():
 
             client_kwargs["tlsCAFile"] = certifi.where()
         _client = AsyncIOMotorClient(mongo_url, **client_kwargs)
-        _db = _client[os.environ["DB_NAME"]]
+        _db = _client[db_name]
     return _db
 
 
