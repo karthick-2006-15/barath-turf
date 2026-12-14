@@ -121,12 +121,12 @@ async def get_availability(date: str):
 
     canonical_slots = []
     for sid, meta in CANONICAL_SLOTS.items():
-        if sid in blocked_set:
-            slot_status = "BLOCKED"
+        if sid in booked_set:
+            slot_status = "BOOKED"
         elif sid in reserved_set:
             slot_status = "TEMPORARILY_RESERVED"
-        elif sid in booked_set:
-            slot_status = "BOOKED"
+        elif sid in blocked_set:
+            slot_status = "BLOCKED"
         else:
             slot_status = "AVAILABLE"
 

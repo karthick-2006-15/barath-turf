@@ -185,7 +185,6 @@ def env(monkeypatch):
     fake_rzp = FakeRazorpayClient()
     fake_notif = FakeNotificationSender()
     monkeypatch.setattr(payments_route, "get_razorpay_client", lambda: fake_rzp)
-    monkeypatch.setattr(notif_service, "get_notification_sender", lambda: fake_notif)
 
     with TestClient(srv.app) as client:
         client.portal.call(_clean_db)
@@ -245,11 +244,10 @@ def test_flex_01_advance_30_percent_and_venue_collection_lifecycle(env):
     assert v_json["bookings"][0]["remaining_amount"] == 630.0
     assert v_json["bookings"][0]["remaining_balance_paise"] == 63000
 
-    # Verify WhatsApp message contains Advance Paid & Remaining Balance
-    assert len(fake_notif.sent_calls) == 1
-    msg = fake_notif.sent_calls[0]["message"]
-    assert "Advance Paid" in msg
-    assert "630" in msg
+    # Automated Twilio WhatsApp dispatch removed: must remain False / DISABLED
+    assert v_json["bookings"][0]["whatsapp_sent"] is False
+    assert v_json["bookings"][0]["notification_status"] == "DISABLED"
+    assert len(fake_notif.sent_calls) == 0
 
     # Staff checks payments overview: booking appears in balance_pending & advance_paid
     client.cookies.set("session_token", owner_tok)
@@ -351,9 +349,8 @@ def test_flex_02_full_100_percent_payment_option(env):
     assert v_json["bookings"][0]["remaining_amount"] == 0.0
     assert v_json["bookings"][0]["remaining_balance_paise"] == 0
 
-    assert len(fake_notif.sent_calls) == 1
-    assert "Full Amount Paid" in fake_notif.sent_calls[0]["message"]
-    assert "Remaining Balance: ₹0" in fake_notif.sent_calls[0]["message"]
+    assert len(fake_notif.sent_calls) == 0
+    assert v_json["bookings"][0]["whatsapp_sent"] is False
 
     client.cookies.set("session_token", owner_tok)
     p_res = client.get("/api/admin/payments")

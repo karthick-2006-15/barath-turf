@@ -3,6 +3,7 @@ import axios from 'axios';
 import { Wallet, RefreshCw, CheckCircle2, Clock, Banknote, History } from 'lucide-react';
 import AdminLayout, { formatINR } from '@/components/admin/AdminLayout';
 import CollectBalanceModal from '@/components/admin/CollectBalanceModal';
+import BookingDetailsDrawer from '@/components/admin/BookingDetailsDrawer';
 import { API } from '@/lib/api';
 
 const TABS = [
@@ -21,6 +22,7 @@ export default function AdminPaymentsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [collectTarget, setCollectTarget] = useState(null);
+  const [detailBookingId, setDetailBookingId] = useState(null);
 
   const fetchPayments = useCallback(async () => {
     setLoading(true);
@@ -85,6 +87,7 @@ export default function AdminPaymentsPage() {
             <option value="CASH">Cash</option>
             <option value="UPI">UPI</option>
             <option value="CARD">Card</option>
+            <option value="OTHER">Other</option>
           </select>
           <button
             type="button"
@@ -98,6 +101,32 @@ export default function AdminPaymentsPage() {
       }
     >
       <div className="space-y-5">
+        {/* Method Breakdown Strip */}
+        {data?.method_totals && (
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+            {[
+              { label: 'Razorpay Online', key: 'RAZORPAY', tone: 'text-emerald-400' },
+              { label: 'Cash', key: 'CASH', tone: 'text-[#9EFF00]' },
+              { label: 'UPI', key: 'UPI', tone: 'text-cyan-300' },
+              { label: 'Card', key: 'CARD', tone: 'text-sky-300' },
+              { label: 'Other', key: 'OTHER', tone: 'text-white/80' },
+            ].map((m) => (
+              <div
+                key={m.key}
+                className="rounded-xl border border-white/10 bg-[#0a0a0a] px-3.5 py-2.5"
+              >
+                <div className="text-[10px] uppercase tracking-wider text-white/45">{m.label}</div>
+                <div
+                  className={`text-sm sm:text-base font-black mt-0.5 ${m.tone}`}
+                  style={{ fontFamily: 'Orbitron, sans-serif' }}
+                >
+                  {formatINR(data.method_totals[m.key] || 0)}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
         {/* Tabs */}
         <div className="flex flex-wrap gap-2">
           {TABS.map((tab) => {
@@ -309,9 +338,22 @@ export default function AdminPaymentsPage() {
                 {(data?.venue_collections || []).map((t) => (
                   <tr key={t.payment_record_id || t.payment_id}>
                     <td className="py-3 px-4 font-mono text-[11px] text-white/75">{t.payment_record_id || t.payment_id}</td>
-                    <td className="py-3 px-4 font-bold text-[#9EFF00]">{t.booking_id}</td>
+                    <td className="py-3 px-4 font-bold text-[#9EFF00]">
+                      <button
+                        type="button"
+                        onClick={() => setDetailBookingId(t.booking_id)}
+                        className="hover:underline"
+                      >
+                        {t.booking_id}
+                      </button>
+                    </td>
                     <td className="py-3 px-4">{t.customer_name}</td>
-                    <td className="py-3 px-4">{t.method}</td>
+                    <td className="py-3 px-4">
+                      <span>{t.method}</span>
+                      {t.transaction_ref && (
+                        <div className="text-[10px] font-mono text-white/45">{t.transaction_ref}</div>
+                      )}
+                    </td>
                     <td className="py-3 px-4 text-right font-bold text-sky-400">
                       {formatINR(t.amount)}
                     </td>
@@ -351,14 +393,22 @@ export default function AdminPaymentsPage() {
                 {(data?.transactions || []).map((t) => (
                   <tr key={t.payment_record_id || t.payment_id}>
                     <td className="py-3 px-4 font-mono text-[11px] text-white/75">{t.payment_record_id || t.payment_id}</td>
-                    <td className="py-3 px-4 font-bold text-white">{t.booking_id}</td>
+                    <td className="py-3 px-4 font-bold text-white">
+                      <button
+                        type="button"
+                        onClick={() => setDetailBookingId(t.booking_id)}
+                        className="hover:text-[#9EFF00] hover:underline"
+                      >
+                        {t.booking_id}
+                      </button>
+                    </td>
                     <td className="py-3 px-4">{t.payment_type}</td>
                     <td className="py-3 px-4">{t.method}</td>
                     <td className="py-3 px-4 text-right font-bold text-[#9EFF00]">
                       {formatINR(t.amount)}
                     </td>
                     <td className="py-3 px-4 text-white/60 font-mono text-[11px]">
-                      {t.razorpay_payment_id || t.collected_by_name || t.notes || '—'}
+                      {t.transaction_ref || t.razorpay_payment_id || t.collected_by_name || t.notes || '—'}
                     </td>
                     <td className="py-3 px-4 text-white/50 text-[11px]">
                       {t.created_at ? new Date(t.created_at).toLocaleString('en-IN') : '—'}
@@ -383,6 +433,13 @@ export default function AdminPaymentsPage() {
           booking={collectTarget}
           onClose={() => setCollectTarget(null)}
           onSuccess={() => fetchPayments()}
+        />
+      )}
+      {detailBookingId && (
+        <BookingDetailsDrawer
+          bookingId={detailBookingId}
+          onClose={() => setDetailBookingId(null)}
+          onUpdated={() => fetchPayments()}
         />
       )}
     </AdminLayout>

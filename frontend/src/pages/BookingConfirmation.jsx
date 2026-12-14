@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import axios from 'axios';
-import { format, parseISO } from 'date-fns';
 import {
   AlertTriangle,
   Check,
@@ -17,19 +16,16 @@ import {
   Phone,
   Printer,
   RefreshCw,
+  ShieldCheck,
   XCircle,
 } from 'lucide-react';
 import SiteLayout from '../components/layout/SiteLayout';
 import { API } from '../lib/api';
-
-function formatBookingDate(dateStr) {
-  if (!dateStr) return '-';
-  try {
-    return format(parseISO(dateStr), 'EEE, dd MMM yyyy');
-  } catch {
-    return dateStr;
-  }
-}
+import {
+  downloadBookingReceiptPdf,
+  formatConfirmationDate,
+  formatPaymentMethodLabel,
+} from '../lib/bookingReceiptPdf';
 
 export default function BookingConfirmation() {
   const { bookingId } = useParams();
@@ -39,19 +35,29 @@ export default function BookingConfirmation() {
   const verifyPayloadFromNav = location.state?.verifyPayload || null;
 
   const [statusData, setStatusData] = useState(null);
-  const [phase, setPhase] = useState(verifyPayloadFromNav ? 'VERIFYING' : 'PENDING'); // PENDING | VERIFYING | CONFIRMED | FAILED | EXPIRED | CANCELLED | CONFLICT | ERROR
+  const [phase, setPhase] = useState(verifyPayloadFromNav ? 'VERIFYING' : 'PENDING');
   const [errorMsg, setErrorMsg] = useState('');
   const [copied, setCopied] = useState(false);
+  const [pdfNotice, setPdfNotice] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const verifyAttempted = useRef(false);
 
   const applyServerState = useCallback(
     (data) => {
       setStatusData(data);
-      const bs = (data?.booking_status || '').toUpperCase();
-      const ps = (data?.payment_status || '').toUpperCase();
+      const first = data?.bookings?.[0] || {};
+      const bs = (data?.booking_status || first.booking_status || '').toUpperCase();
+      const ps = (data?.payment_status || first.payment_status || '').toUpperCase();
+      const provider = (data?.payment_provider || first.payment_provider || '').toUpperCase();
+      const source = (data?.booking_source || first.booking_source || '').toUpperCase();
+      const isManualBooking =
+        provider === 'MANUAL' ||
+        ['ADMIN_MANUAL', 'WALK_IN', 'PHONE'].includes(source);
 
-      if (bs === 'CONFIRMED' && ps === 'PAID') {
+      // Only show BOOKING CONFIRMED when backend genuinely confirms the booking:
+      // - Online Razorpay bookings require both CONFIRMED and PAID
+      // - Desk/Manual Cash/UPI bookings require CONFIRMED (preserving partial/pay-at-venue records)
+      if (bs === 'CONFIRMED' && (ps === 'PAID' || isManualBooking)) {
         sessionStorage.removeItem('apex_pending_booking_id');
         sessionStorage.removeItem('apex_booking_draft');
         setPhase('CONFIRMED');
@@ -144,16 +150,46 @@ export default function BookingConfirmation() {
 
   const bookings = statusData?.bookings || [];
   const primary = bookings[0] || {};
-  const totalAmount = bookings.reduce((s, b) => s + (b.total_amount || 0), 0);
-  const onlinePaid = bookings.reduce((s, b) => s + (b.online_amount_paid || b.advance_paid || 0), 0);
-  const venuePaid = bookings.reduce((s, b) => s + (b.venue_amount_collected || 0), 0);
-  const totalPaid = onlinePaid + venuePaid;
+  const totalAmount = bookings.reduce((s, b) => s + Number(b.total_amount || 0), 0);
+  const onlinePaid = bookings.reduce(
+    (s, b) => s + Number(b.online_amount_paid ?? b.advance_paid ?? 0),
+    0
+  );
+  const venuePaid = bookings.reduce((s, b) => s + Number(b.venue_amount_collected || 0), 0);
+  const totalPaid = bookings.reduce(
+    (s, b) =>
+      s +
+      Number(
+        b.amount_paid_total ??
+          Number(b.online_amount_paid ?? b.advance_paid ?? 0) + Number(b.venue_amount_collected || 0)
+      ),
+    0
+  );
   const balanceAmount = Math.max(0, totalAmount - totalPaid);
-  const isFullPaid = (primary.payment_option || '').toUpperCase() === 'FULL' || balanceAmount === 0;
-  const slotLabels = (primary.slots || []).map((s) => s.time).join(', ');
-  const resolvedBookingId = primary.booking_id || bookingId;
-  const paymentStatusLabel = (statusData?.settlement_status || primary.settlement_status || statusData?.payment_status || primary.payment_status || 'PENDING').toUpperCase();
-  const bookingStatusLabel = (statusData?.booking_status || primary.booking_status || 'PENDING_PAYMENT').toUpperCase();
+  const slotLabels = (primary.slots || []).map((s) => s.time).filter(Boolean).join(', ');
+  const resolvedBookingId = primary.booking_id || statusData?.booking_id || bookingId;
+  const bookingDatesText =
+    bookings.length > 1
+      ? bookings.map((b) => formatConfirmationDate(b.booking_date)).join(' · ')
+      : formatConfirmationDate(primary.booking_date);
+  const paymentMethodLabel = formatPaymentMethodLabel(
+    primary,
+    totalPaid,
+    onlinePaid,
+    venuePaid
+  );
+  const paymentStatusLabel = (
+    statusData?.settlement_status ||
+    primary.settlement_status ||
+    statusData?.payment_status ||
+    primary.payment_status ||
+    'PENDING'
+  ).toUpperCase();
+  const bookingStatusLabel = (
+    statusData?.booking_status ||
+    primary.booking_status ||
+    'PENDING_PAYMENT'
+  ).toUpperCase();
 
   const handleCopyId = async () => {
     try {
@@ -169,53 +205,42 @@ export default function BookingConfirmation() {
     window.print();
   };
 
-  const handleDownloadReceipt = () => {
-    const lines = [
-      'APEX SPORTS ARENA — BOOKING RECEIPT',
-      '====================================',
-      `Booking ID      : ${resolvedBookingId}`,
-      `Payment Status  : ${paymentStatusLabel}`,
-      `Booking Status  : ${bookingStatusLabel}`,
-      `Customer Name   : ${primary.customer_name || '-'}`,
-      `Mobile          : ${primary.customer_phone || '-'}`,
-      `Date(s)         : ${bookings.map((b) => formatBookingDate(b.booking_date)).join(' | ')}`,
-      `Selected Slots  : ${slotLabels || '-'}`,
-      `Total Amount    : ₹${totalAmount}`,
-      `${isFullPaid ? 'Full Amount Paid' : 'Advance Paid'}    : ₹${totalPaid}`,
-      `Pay at Venue    : ₹${balanceAmount}`,
-      primary.payment_id ? `Razorpay Pay ID : ${primary.payment_id}` : '',
-      primary.payment_order_id ? `Razorpay Order  : ${primary.payment_order_id}` : '',
-      '------------------------------------',
-      'Venue: Apex Sports Arena, Chennai (Open 24/7)',
-      'Support / WhatsApp: +91 93619 32501',
-    ].filter(Boolean);
-
-    const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `Apex-Receipt-${resolvedBookingId}.txt`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+  const handleDownloadPdfReceipt = () => {
+    if (phase !== 'CONFIRMED') return;
+    const filename = downloadBookingReceiptPdf({
+      bookingId: resolvedBookingId,
+      customerName: primary.customer_name || '-',
+      customerPhone: primary.customer_phone || '-',
+      bookingDatesText,
+      timeSlotsText: slotLabels || '-',
+      totalAmount,
+      amountPaid: totalPaid,
+      remainingBalance: balanceAmount,
+      paymentMethod: paymentMethodLabel,
+      paymentStatusLabel,
+      paymentId: primary.payment_id || '',
+      paymentOrderId: primary.payment_order_id || '',
+      utrNumber: primary.utr_number || '',
+    });
+    setPdfNotice(`Saved ${filename}`);
+    setTimeout(() => setPdfNotice(''), 3500);
   };
 
-  const handleWhatsAppShare = () => {
-    const datesText = bookings.map((b) => formatBookingDate(b.booking_date)).join(', ');
-    const text = [
-      `Apex Sports Arena — Confirmed Booking`,
+  const handleShareWhatsApp = () => {
+    if (phase !== 'CONFIRMED') return;
+    const lines = [
+      'APEX SPORTS ARENA — BOOKING CONFIRMED',
       `Booking ID: ${resolvedBookingId}`,
-      `Name: ${primary.customer_name || '-'}`,
-      `Date: ${datesText}`,
-      `Slots: ${slotLabels || '-'}`,
-      `Total: ₹${totalAmount} | Paid: ₹${totalPaid} | Balance at Venue: ₹${balanceAmount}`,
-    ].join('\n');
-    window.open(
-      `https://wa.me/919361932501?text=${encodeURIComponent(text)}`,
-      '_blank',
-      'noopener,noreferrer'
-    );
+      `Customer Name: ${primary.customer_name || '-'}`,
+      `Date: ${bookingDatesText}`,
+      `Time Slot: ${slotLabels || '-'}`,
+      `Total Amount: ₹${totalAmount}`,
+      `Amount Paid: ₹${totalPaid}`,
+      `Remaining Balance: ₹${balanceAmount}`,
+      `Payment Method: ${paymentMethodLabel}`,
+    ];
+    const url = `https://wa.me/?text=${encodeURIComponent(lines.join('\n'))}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -226,11 +251,11 @@ export default function BookingConfirmation() {
             initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3 }}
-            className="print-receipt rounded-2xl border border-[#9EFF00]/40 bg-[#080808] p-4 md:p-6"
+            className="print-receipt rounded-2xl border border-[#9EFF00]/40 bg-[#080808] p-4 sm:p-6"
             data-testid="booking-confirmation-card"
           >
             {(phase === 'PENDING' || phase === 'VERIFYING') && (
-              <div className="text-center py-3" data-testid="verifying-state">
+              <div className="text-center py-4" data-testid="verifying-state">
                 <div className="mb-5 inline-flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#9EFF00] bg-[#9EFF00]/10">
                   <Loader size={30} className="text-[#9EFF00] animate-spin" aria-hidden="true" />
                 </div>
@@ -238,23 +263,23 @@ export default function BookingConfirmation() {
                   {phase === 'VERIFYING' ? 'VERIFYING PAYMENT' : 'PAYMENT PENDING'}
                 </div>
                 <h1 className="mt-2 font-display text-2xl sm:text-3xl font-black text-white">
-                  {phase === 'VERIFYING' ? 'Verifying Payment…' : 'Awaiting Payment Confirmation'}
+                  {phase === 'VERIFYING' ? 'Verifying Your Payment…' : 'Awaiting Payment Verification'}
                 </h1>
                 <p className="mt-3 text-sm text-white/65 max-w-md mx-auto leading-relaxed">
-                  We confirm every transaction directly with Razorpay before marking your booking confirmed.
-                  This page polls automatically every 3 seconds.
+                  Booking confirmation is only unlocked after server-side payment verification.
+                  This page refreshes automatically every 3 seconds.
                 </p>
 
                 {bookings.length > 0 && (
                   <div className="mt-6 text-left rounded-xl border border-white/10 bg-black p-4 space-y-1 text-xs sm:text-sm">
-                    <DetailRow label="Booking ID" value={resolvedBookingId} highlight />
-                    <DetailRow label="Payment Status" value={paymentStatusLabel} />
+                    <DetailRow label="Booking ID" value={resolvedBookingId} highlight mono />
                     <DetailRow label="Booking Status" value={bookingStatusLabel} />
+                    <DetailRow label="Payment Status" value={paymentStatusLabel} />
                     <DetailRow label="Customer Name" value={primary.customer_name || '-'} />
-                    <DetailRow label="Booking Date" value={formatBookingDate(primary.booking_date)} />
-                    <DetailRow label="Selected Slot" value={slotLabels || '-'} />
+                    <DetailRow label="Booking Date" value={bookingDatesText} />
+                    <DetailRow label="Selected Time Slot" value={slotLabels || '-'} />
                     <DetailRow label="Total Amount" value={`₹${totalAmount}`} />
-                    <DetailRow label="Online Amount" value={`₹${onlinePaid}`} />
+                    <DetailRow label="Amount Paid" value={`₹${totalPaid}`} />
                     <DetailRow label="Remaining Balance" value={`₹${balanceAmount}`} />
                   </div>
                 )}
@@ -275,27 +300,31 @@ export default function BookingConfirmation() {
 
             {phase === 'CONFIRMED' && (
               <div data-testid="confirmed-state">
-                <div className="text-center border-b border-white/10 pb-4">
+                {/* Header */}
+                <div className="text-center border-b border-white/10 pb-5">
                   <motion.div
                     initial={prefersReducedMotion ? false : { scale: 0.85, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
                     transition={{ duration: 0.35 }}
-                    className="mb-3 inline-flex h-14 w-14 items-center justify-center rounded-full border-2 border-[#9EFF00] bg-[#9EFF00]/15"
+                    className="mb-3 inline-flex h-14 w-14 items-center justify-center rounded-full border-2 border-[#9EFF00] bg-[#9EFF00]/15 shadow-[0_0_24px_rgba(158,255,0,0.2)]"
                   >
                     <CheckCircle size={28} className="text-[#9EFF00]" aria-hidden="true" />
                   </motion.div>
+
                   <div className="font-display text-[11px] uppercase tracking-[0.26em] text-[#9EFF00]">
-                    PAYMENT SUCCESSFUL
+                    VERIFIED RESERVATION
                   </div>
-                  <h1 className="mt-1.5 font-display text-xl sm:text-2xl font-black text-white">
+                  <h1 className="mt-1.5 font-display text-xl sm:text-2xl font-black tracking-tight text-white">
                     BOOKING CONFIRMED
                   </h1>
 
-                  <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-white/15 bg-black px-3.5 py-1">
-                    <span className="text-[11px] text-white/55">ID</span>
+                  <div className="mt-3 inline-flex max-w-full flex-wrap items-center justify-center gap-2 rounded-2xl border border-white/15 bg-black px-3.5 py-1.5">
+                    <span className="font-display text-[10px] uppercase tracking-[0.18em] text-white/55">
+                      Booking ID
+                    </span>
                     <span
                       data-testid="confirmed-booking-id"
-                      className="font-mono text-xs sm:text-sm font-bold text-[#9EFF00]"
+                      className="font-mono text-xs sm:text-sm font-bold text-[#9EFF00] break-all"
                     >
                       {resolvedBookingId}
                     </span>
@@ -303,126 +332,162 @@ export default function BookingConfirmation() {
                       type="button"
                       onClick={handleCopyId}
                       aria-label="Copy Booking ID"
-                      className="no-print inline-flex h-8 w-8 items-center justify-center rounded-full text-white/70 hover:bg-white/10 hover:text-[#9EFF00]"
+                      className="no-print inline-flex h-7 w-7 items-center justify-center rounded-full text-white/70 hover:bg-white/10 hover:text-[#9EFF00]"
                     >
                       {copied ? <Check size={14} className="text-[#9EFF00]" /> : <Copy size={14} />}
                     </button>
                   </div>
                 </div>
 
-                <div className="mt-4 space-y-0.5 text-sm">
-                  <DetailRow label="Payment Status" value={paymentStatusLabel} highlight />
-                  <DetailRow label="Booking Status" value={bookingStatusLabel} highlight />
-                  <DetailRow label="Customer Name" value={primary.customer_name || '-'} />
-                  <DetailRow label="Mobile" value={primary.customer_phone || '-'} />
+                {/* Core Booking Details */}
+                <div className="mt-4 rounded-xl border border-white/10 bg-black/70 px-4 py-1 text-sm">
+                  <DetailRow
+                    label="Booking ID"
+                    value={resolvedBookingId}
+                    highlight
+                    mono
+                    testId="detail-booking-id"
+                  />
+                  <DetailRow
+                    label="Customer Name"
+                    value={primary.customer_name || '-'}
+                    testId="detail-customer-name"
+                  />
                   <DetailRow
                     label={bookings.length > 1 ? 'Booking Dates' : 'Booking Date'}
-                    value={
-                      bookings.length > 1
-                        ? bookings.map((b) => formatBookingDate(b.booking_date)).join(' · ')
-                        : formatBookingDate(primary.booking_date)
-                    }
+                    value={bookingDatesText}
+                    testId="detail-booking-date"
                   />
-                  <DetailRow label="Selected Slot" value={slotLabels || '-'} />
+                  <DetailRow
+                    label="Selected Time Slot"
+                    value={slotLabels || '-'}
+                    testId="detail-time-slot"
+                  />
+                  <DetailRow
+                    label="Payment Method"
+                    value={paymentMethodLabel}
+                    testId="detail-payment-method"
+                  />
                 </div>
 
-                <div className="mt-4 rounded-xl border border-[#9EFF00]/35 bg-[#9EFF00]/[0.06] p-3.5 md:p-4 space-y-2 text-sm">
-                  <div className="flex justify-between gap-4">
+                {/* Financial Summary */}
+                <div className="mt-4 rounded-xl border border-[#9EFF00]/35 bg-[#9EFF00]/[0.06] p-4 space-y-2.5 text-sm">
+                  <div className="flex items-center justify-between gap-4">
                     <span className="text-white/70">Total Amount</span>
-                    <span className="font-display font-bold text-white">₹{totalAmount}</span>
-                  </div>
-                  <div className="flex justify-between gap-4">
-                    <span className="text-white/85 font-medium">
-                      {primary.payment_option === 'FULL' ? 'Full Amount Paid (100%)' : 'Paid Online (30% Advance)'}
-                    </span>
-                    <span className="font-display text-base font-black text-[#9EFF00]">
-                      ₹{onlinePaid}
+                    <span
+                      data-testid="detail-total-amount"
+                      className="font-display font-bold text-white"
+                    >
+                      ₹{totalAmount}
                     </span>
                   </div>
-                  {venuePaid > 0 && (
-                    <div className="flex justify-between gap-4">
-                      <span className="text-white/80">Collected at Venue</span>
-                      <span className="font-display font-bold text-[#9EFF00]">₹{venuePaid}</span>
+
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <span className="text-white/90 font-medium block">Amount Paid</span>
+                      {onlinePaid > 0 && venuePaid > 0 && (
+                        <span className="text-[11px] text-white/55">
+                          Online ₹{onlinePaid} + Venue ₹{venuePaid}
+                        </span>
+                      )}
                     </div>
-                  )}
-                  <div className="flex justify-between gap-4 border-t border-white/10 pt-2">
-                    <span className="text-white/70">Remaining Balance at Venue</span>
-                    <span className="font-display font-bold text-white">₹{balanceAmount}</span>
+                    <span
+                      data-testid="detail-amount-paid"
+                      className="font-display text-lg font-black text-[#9EFF00]"
+                    >
+                      ₹{totalPaid}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-4 border-t border-white/10 pt-2.5">
+                    <span className="text-white/75">
+                      Remaining Balance{balanceAmount > 0 ? ' (At Venue)' : ''}
+                    </span>
+                    <span
+                      data-testid="detail-remaining-balance"
+                      className="font-display font-bold text-white"
+                    >
+                      ₹{balanceAmount}
+                    </span>
                   </div>
                 </div>
 
-                {(primary.payment_id || primary.payment_order_id) && (
-                  <div className="mt-4 space-y-1 text-xs">
+                {/* Payment Gateway / Ledger References when available */}
+                {(primary.payment_id || primary.payment_order_id || primary.utr_number) && (
+                  <div className="mt-4 rounded-xl border border-white/10 bg-black/50 px-4 py-1 text-xs">
                     {primary.payment_id && (
                       <DetailRow label="Razorpay Payment ID" value={primary.payment_id} mono />
                     )}
                     {primary.payment_order_id && (
                       <DetailRow label="Razorpay Order ID" value={primary.payment_order_id} mono />
                     )}
+                    {primary.utr_number && (
+                      <DetailRow label="Transaction / UTR Ref" value={primary.utr_number} mono />
+                    )}
                   </div>
                 )}
 
-                <div className="mt-5 rounded-xl border border-white/15 bg-black p-4 text-xs sm:text-sm text-white/75">
-                  <div className="flex items-start gap-2.5">
-                    <MessageCircle size={16} className="text-[#9EFF00] mt-0.5 shrink-0" aria-hidden="true" />
-                    <div>
-                      <div className="font-semibold text-white">WhatsApp Notification</div>
-                      {primary.notification_status === 'SENT' ? (
-                        <p className="mt-1 text-[#9EFF00]">
-                          ✓ WhatsApp confirmation sent to {primary.customer_phone}.
-                        </p>
-                      ) : primary.notification_status === 'NOT_CONFIGURED' ? (
-                        <p className="mt-1 text-white/65">
-                          Your slot is confirmed! Automated WhatsApp dispatch is not configured on this server;
-                          keep Booking ID <span className="font-mono text-white">{resolvedBookingId}</span> or share below.
-                        </p>
-                      ) : (
-                        <p className="mt-1 text-white/65">
-                          Dispatch status: {primary.notification_status || 'PENDING'}. Keep Booking ID{' '}
-                          <span className="font-mono text-white">{resolvedBookingId}</span> handy.
-                        </p>
-                      )}
-                    </div>
-                  </div>
+                {/* Primary Receipt Actions */}
+                <div className="no-print mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={handleDownloadPdfReceipt}
+                    data-testid="download-receipt-btn"
+                    className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-[#9EFF00] px-5 py-3 font-display text-[11px] sm:text-xs font-bold uppercase tracking-[0.12em] text-black shadow-[0_0_20px_rgba(158,255,0,0.22)] transition-transform hover:scale-[1.01] active:scale-[0.98]"
+                  >
+                    <Download size={16} aria-hidden="true" />
+                    <span>DOWNLOAD BOOKING RECEIPT</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleShareWhatsApp}
+                    data-testid="share-whatsapp-btn"
+                    className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-[#9EFF00]/60 bg-[#9EFF00]/10 px-5 py-3 font-display text-[11px] sm:text-xs font-bold uppercase tracking-[0.12em] text-[#9EFF00] transition-colors hover:bg-[#9EFF00]/20"
+                  >
+                    <MessageCircle size={16} aria-hidden="true" />
+                    <span>SHARE RECEIPT ON WHATSAPP</span>
+                  </button>
                 </div>
 
-                <div className="no-print mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {pdfNotice && (
+                  <p
+                    role="status"
+                    data-testid="pdf-download-status"
+                    className="no-print mt-2.5 text-center text-xs text-[#9EFF00]"
+                  >
+                    {pdfNotice}
+                  </p>
+                )}
+
+                <p className="no-print mt-3 text-[11px] text-white/50 text-center leading-relaxed">
+                  PDF receipt downloads directly to your device. WhatsApp sharing opens with your booking
+                  summary prefilled so you can review and send manually.
+                </p>
+
+                <div className="no-print mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
                   <button
                     type="button"
                     onClick={handlePrintReceipt}
                     data-testid="print-receipt-btn"
-                    className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full border border-white/25 bg-white/[0.03] px-5 py-2.5 font-display text-xs uppercase tracking-[0.14em] text-white hover:border-[#9EFF00] hover:text-[#9EFF00]"
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-white/15 px-4 py-2 font-display text-[10px] uppercase tracking-[0.14em] text-white/75 hover:border-[#9EFF00] hover:text-[#9EFF00]"
                   >
-                    <Printer size={15} aria-hidden="true" />
-                    <span>Print / Save PDF</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleDownloadReceipt}
-                    data-testid="download-receipt-btn"
-                    className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full border border-white/25 bg-white/[0.03] px-5 py-2.5 font-display text-xs uppercase tracking-[0.14em] text-white hover:border-[#9EFF00] hover:text-[#9EFF00]"
-                  >
-                    <Download size={15} aria-hidden="true" />
-                    <span>Download Receipt</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleWhatsAppShare}
-                    className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full border border-[#9EFF00]/50 bg-[#9EFF00]/10 px-5 py-2.5 font-display text-xs uppercase tracking-[0.14em] text-[#9EFF00] hover:bg-[#9EFF00]/20"
-                  >
-                    <MessageCircle size={15} aria-hidden="true" />
-                    <span>Send via WhatsApp</span>
+                    <Printer size={13} aria-hidden="true" />
+                    <span>Print View</span>
                   </button>
 
                   <Link
                     to="/"
-                    className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-[#9EFF00] px-5 py-2.5 font-display text-xs font-bold uppercase tracking-[0.14em] text-black"
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-white/15 px-4 py-2 font-display text-[10px] uppercase tracking-[0.14em] text-white/85 hover:border-[#9EFF00] hover:text-[#9EFF00]"
                   >
-                    <Home size={15} aria-hidden="true" />
+                    <Home size={13} aria-hidden="true" />
                     <span>Return to Home</span>
                   </Link>
+                </div>
+
+                <div className="mt-4 flex items-center justify-center gap-1.5 text-[10px] uppercase tracking-[0.16em] text-white/40 font-display">
+                  <ShieldCheck size={12} className="text-[#9EFF00]" aria-hidden="true" />
+                  <span>Verified by Apex Sports Arena</span>
                 </div>
               </div>
             )}
@@ -608,13 +673,13 @@ export default function BookingConfirmation() {
 
 function DetailRow({ label, value, highlight, mono, testId }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-white/10 py-2">
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-white/10 last:border-b-0 py-2.5">
       <span className="font-display text-[10px] sm:text-xs uppercase tracking-[0.18em] text-white/55">
         {label}
       </span>
       <span
         data-testid={testId}
-        className={`text-right break-all ${mono ? 'font-mono text-xs' : 'font-semibold'} ${
+        className={`text-right break-words ${mono ? 'font-mono text-xs sm:text-sm' : 'font-semibold'} ${
           highlight ? 'text-[#9EFF00]' : 'text-white'
         }`}
       >

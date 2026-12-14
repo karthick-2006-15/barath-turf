@@ -6,12 +6,15 @@ import {
   Wallet,
   UserCheck,
   XCircle,
-  MessageSquare,
   SlidersHorizontal,
   ShieldAlert,
+  PlusCircle,
+  Eye,
 } from 'lucide-react';
 import AdminLayout, { formatINR } from '@/components/admin/AdminLayout';
 import CollectBalanceModal from '@/components/admin/CollectBalanceModal';
+import CreateManualBookingModal from '@/components/admin/CreateManualBookingModal';
+import BookingDetailsDrawer from '@/components/admin/BookingDetailsDrawer';
 import { API } from '@/lib/api';
 
 function todayIST() {
@@ -49,6 +52,8 @@ export default function AdminBookingsPage() {
   const [error, setError] = useState('');
   const [actionMsg, setActionMsg] = useState('');
   const [collectTarget, setCollectTarget] = useState(null);
+  const [manualOpen, setManualOpen] = useState(false);
+  const [detailBookingId, setDetailBookingId] = useState(null);
   const [adjustTarget, setAdjustTarget] = useState(null);
   const [adjustForm, setAdjustForm] = useState({
     action_type: 'ADJUSTMENT',
@@ -116,20 +121,6 @@ export default function AdminBookingsPage() {
     }
   };
 
-  const handleRetryNotification = async (booking) => {
-    try {
-      await axios.post(
-        `${API}/admin/bookings/${booking.booking_id}/retry-notification`,
-        {},
-        { withCredentials: true }
-      );
-      setActionMsg(`WhatsApp notification retry triggered for ${booking.booking_id}.`);
-      fetchSchedule();
-    } catch (err) {
-      setError(err.response?.data?.detail || 'Failed to retry WhatsApp notification.');
-    }
-  };
-
   const handleOwnerAdjustment = async (e) => {
     e.preventDefault();
     if (!adjustTarget) return;
@@ -156,8 +147,18 @@ export default function AdminBookingsPage() {
     <AdminLayout
       title="Daily Booking Management"
       subtitle="Full 24-hour slot grid, customer arrivals, balance collection, and booking controls"
-      actions={
-        <div className="flex items-center gap-2">
+      actions={({ isOnline }) => (
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={!isOnline}
+            onClick={() => setManualOpen(true)}
+            data-testid="bookings-create-manual-booking-btn"
+            className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl bg-[#9EFF00] text-black px-3.5 py-1.5 text-xs font-black uppercase tracking-wider hover:bg-[#b8ff47] disabled:opacity-45"
+          >
+            <PlusCircle className="w-3.5 h-3.5" />
+            Create Manual Booking
+          </button>
           <input
             type="date"
             value={selectedDate}
@@ -174,7 +175,7 @@ export default function AdminBookingsPage() {
             Refresh
           </button>
         </div>
-      }
+      )}
     >
       {({ role, isOnline }) => (
         <div className="space-y-5">
@@ -270,17 +271,36 @@ export default function AdminBookingsPage() {
 
                         <td className="py-2.5 px-3.5">
                           {b ? (
-                            <div>
-                              <div className="font-semibold text-white">
-                                {b.customer_name}{' '}
+                            <button
+                              type="button"
+                              onClick={() => setDetailBookingId(b.booking_id)}
+                              className="text-left group"
+                            >
+                              <div className="font-semibold text-white group-hover:text-[#9EFF00] flex items-center gap-1.5 flex-wrap">
+                                <span>{b.customer_name}</span>
                                 <span className="text-[10px] text-white/40 font-normal">
                                   ({b.booking_id})
+                                </span>
+                                <span
+                                  className={`px-1.5 py-0.5 rounded text-[9px] font-bold border ${
+                                    b.booking_source && b.booking_source !== 'ONLINE_RAZORPAY'
+                                      ? 'border-cyan-400/35 bg-cyan-500/10 text-cyan-300'
+                                      : 'border-emerald-400/30 bg-emerald-500/10 text-emerald-300'
+                                  }`}
+                                >
+                                  {b.booking_source === 'WALK_IN'
+                                    ? 'Walk-In'
+                                    : b.booking_source === 'PHONE'
+                                    ? 'Phone'
+                                    : b.booking_source === 'ADMIN_MANUAL'
+                                    ? 'Manual'
+                                    : 'Online'}
                                 </span>
                               </div>
                               <div className="text-[11px] text-white/50">
                                 {b.customer_phone} · {b.payment_option || 'ADVANCE'}
                               </div>
-                            </div>
+                            </button>
                           ) : (
                             <span className="text-white/40">
                               {row.slot_status === 'BLOCKED'
@@ -327,6 +347,15 @@ export default function AdminBookingsPage() {
                         <td className="py-2.5 px-3.5 text-right whitespace-nowrap">
                           {b ? (
                             <div className="inline-flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => setDetailBookingId(b.booking_id)}
+                                title="View Details & Payment History"
+                                className="inline-flex items-center gap-1 rounded-lg border border-white/15 px-2 py-1 text-[11px] text-white/75 hover:border-[#9EFF00]/50 hover:text-white"
+                              >
+                                <Eye className="w-3 h-3" />
+                                Details
+                              </button>
                               {Number(b.remaining_balance || 0) > 0 &&
                                 b.booking_status === 'CONFIRMED' && (
                                   <button
@@ -360,26 +389,15 @@ export default function AdminBookingsPage() {
 
                               {['OWNER', 'ADMIN'].includes(role) &&
                                 b.booking_status === 'CONFIRMED' && (
-                                  <>
-                                    <button
-                                      type="button"
-                                      disabled={!isOnline}
-                                      onClick={() => handleRetryNotification(b)}
-                                      title="Retry WhatsApp Confirmation"
-                                      className="p-1.5 rounded-lg border border-white/15 text-white/60 hover:text-[#9EFF00] disabled:opacity-40"
-                                    >
-                                      <MessageSquare className="w-3.5 h-3.5" />
-                                    </button>
-                                    <button
-                                      type="button"
-                                      disabled={!isOnline}
-                                      onClick={() => handleCancelBooking(b)}
-                                      title="Cancel Booking"
-                                      className="p-1.5 rounded-lg border border-red-500/25 text-red-300 hover:bg-red-500/15 disabled:opacity-40"
-                                    >
-                                      <XCircle className="w-3.5 h-3.5" />
-                                    </button>
-                                  </>
+                                  <button
+                                    type="button"
+                                    disabled={!isOnline}
+                                    onClick={() => handleCancelBooking(b)}
+                                    title="Cancel Booking"
+                                    className="p-1.5 rounded-lg border border-red-500/25 text-red-300 hover:bg-red-500/15 disabled:opacity-40"
+                                  >
+                                    <XCircle className="w-3.5 h-3.5" />
+                                  </button>
                                 )}
 
                               {role === 'OWNER' && (
@@ -463,18 +481,27 @@ export default function AdminBookingsPage() {
 
                     <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-white/45 pt-1">
                       <span>
-                        WhatsApp: <strong className="text-white/75">{b.notification_status || 'PENDING'}</strong>
-                        {b.notification_error ? ` (${b.notification_error})` : ''}
+                        Source: <strong className="text-white/75">{b.booking_source || 'ONLINE_RAZORPAY'}</strong>
+                        {b.payment_method ? ` · Method: ${b.payment_method}` : ''}
                       </span>
-                      {Number(b.remaining_balance || 0) > 0 && b.booking_status === 'CONFIRMED' && (
+                      <div className="flex flex-wrap items-center gap-2">
                         <button
                           type="button"
-                          onClick={() => setCollectTarget(b)}
-                          className="rounded-lg bg-[#9EFF00] text-black px-3 py-1.5 font-bold hover:bg-[#b8ff47]"
+                          onClick={() => setDetailBookingId(b.booking_id)}
+                          className="rounded-lg border border-white/15 px-2.5 py-1 text-[11px] text-white/80 hover:border-[#9EFF00]/50 hover:text-white"
                         >
-                          Collect Remaining Balance
+                          Details &amp; Ledger
                         </button>
-                      )}
+                        {Number(b.remaining_balance || 0) > 0 && b.booking_status === 'CONFIRMED' && (
+                          <button
+                            type="button"
+                            onClick={() => setCollectTarget(b)}
+                            className="rounded-lg bg-[#9EFF00] text-black px-3 py-1.5 font-bold hover:bg-[#b8ff47]"
+                          >
+                            Collect Payment
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -492,6 +519,27 @@ export default function AdminBookingsPage() {
             setActionMsg(`Collected payment recorded for ${collectTarget.booking_id}.`);
             fetchSchedule();
           }}
+        />
+      )}
+
+      {manualOpen && (
+        <CreateManualBookingModal
+          defaultDate={selectedDate}
+          onClose={() => setManualOpen(false)}
+          onCreated={(res) => {
+            if (res?.booking?.booking_id) {
+              setActionMsg(`Manual booking confirmed: ${res.booking.booking_id}.`);
+            }
+            fetchSchedule();
+          }}
+        />
+      )}
+
+      {detailBookingId && (
+        <BookingDetailsDrawer
+          bookingId={detailBookingId}
+          onClose={() => setDetailBookingId(null)}
+          onUpdated={() => fetchSchedule()}
         />
       )}
 

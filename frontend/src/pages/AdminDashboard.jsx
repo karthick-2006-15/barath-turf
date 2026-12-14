@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import axios from 'axios';
-import { Eye, EyeOff, Loader, LogOut, MessageCircle, RefreshCw, Send, ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff, Loader, LogOut, RefreshCw, ShieldCheck } from 'lucide-react';
 import { API } from '../lib/api';
 
 const api = axios.create({ baseURL: API, withCredentials: true });
@@ -16,9 +16,6 @@ export default function AdminDashboard() {
   const [bookings, setBookings] = useState([]);
   const [contacts, setContacts] = useState([]);
   const [stats, setStats] = useState(null);
-  const [notifConfig, setNotifConfig] = useState(null);
-  const [sandboxPhone, setSandboxPhone] = useState('');
-  const [sandboxSending, setSandboxSending] = useState(false);
   const [busy, setBusy] = useState(false);
   const [flash, setFlash] = useState(null);
 
@@ -44,16 +41,14 @@ export default function AdminDashboard() {
   const loadAll = async () => {
     setBusy(true);
     try {
-      const [b, c, s, nc] = await Promise.all([
+      const [b, c, s] = await Promise.all([
         api.get('/admin/bookings'),
         api.get('/admin/contacts'),
         api.get('/admin/stats'),
-        api.get('/admin/notifications/config-status').catch(() => ({ data: null })),
       ]);
       setBookings(b.data);
       setContacts(c.data);
       setStats(s.data);
-      setNotifConfig(nc.data);
     } catch (err) {
       if (err.response?.status === 401) navigate('/admin/login', { replace: true });
     } finally {
@@ -82,41 +77,6 @@ export default function AdminDashboard() {
       loadAll();
     } catch (err) {
       showFlash('err', err.response?.data?.detail || 'Razorpay verification failed');
-    }
-  };
-
-  const retryNotification = async (bid) => {
-    try {
-      const res = await api.post(`/admin/bookings/${bid}/retry-notification`);
-      if (res.data?.sent) {
-        showFlash('ok', 'Confirmation message sent to customer');
-      } else {
-        showFlash('err', res.data?.error || `Notification status: ${res.data?.status}`);
-      }
-      loadAll();
-    } catch (err) {
-      showFlash('err', err.response?.data?.detail || 'Notification retry failed');
-    }
-  };
-
-  const sendSandboxTest = async (e) => {
-    e.preventDefault();
-    if (!sandboxPhone.trim()) return;
-    setSandboxSending(true);
-    try {
-      const res = await api.post('/admin/notifications/sandbox-test', {
-        phone: sandboxPhone.trim(),
-      });
-      if (res.data?.status === 'SENT') {
-        showFlash('ok', `Sandbox WhatsApp sent (${res.data.message_id || 'queued'})`);
-        setSandboxPhone('');
-      } else {
-        showFlash('err', res.data?.error || `Status: ${res.data?.status}`);
-      }
-    } catch (err) {
-      showFlash('err', err.response?.data?.detail || 'Sandbox test failed');
-    } finally {
-      setSandboxSending(false);
     }
   };
 
@@ -216,49 +176,6 @@ export default function AdminDashboard() {
           </div>
         )}
 
-        {/* WhatsApp Notification Status Banner */}
-        {notifConfig && (
-          <div
-            data-testid="admin-notif-config"
-            className={`mt-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 rounded-xl border p-3.5 md:p-4 text-xs ${
-              notifConfig.valid && notifConfig.provider === 'twilio_whatsapp'
-                ? 'border-[#9EFF00]/40 bg-[#9EFF00]/5 text-white/85'
-                : 'border-amber-400/40 bg-amber-400/5 text-amber-200'
-            }`}
-          >
-            <div className="flex items-start gap-2.5">
-              <MessageCircle size={16} className="text-[#9EFF00] mt-0.5 shrink-0" aria-hidden="true" />
-              <div>
-                <div className="font-bold uppercase tracking-[0.2em]" style={{ fontFamily: 'Orbitron, sans-serif' }}>
-                  WhatsApp Provider: {notifConfig.provider}
-                </div>
-                <div className="mt-1 text-white/70">{notifConfig.message}</div>
-              </div>
-            </div>
-
-            {notifConfig.sandbox_test_enabled && (
-              <form onSubmit={sendSandboxTest} className="flex flex-wrap items-center gap-2">
-                <input
-                  type="tel"
-                  value={sandboxPhone}
-                  onChange={(e) => setSandboxPhone(e.target.value)}
-                  placeholder="Sandbox +91 number"
-                  className="h-9 rounded-full border border-white/20 bg-black px-3.5 text-xs text-white placeholder:text-white/40 focus:border-[#9EFF00] focus:outline-none"
-                />
-                <button
-                  type="submit"
-                  disabled={sandboxSending || !sandboxPhone.trim()}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#9EFF00] px-4 text-[10px] font-bold uppercase tracking-[0.15em] text-black disabled:opacity-50"
-                  style={{ fontFamily: 'Orbitron, sans-serif' }}
-                >
-                  <Send size={12} aria-hidden="true" />
-                  <span>{sandboxSending ? 'Sending…' : 'Sandbox Test'}</span>
-                </button>
-              </form>
-            )}
-          </div>
-        )}
-
         {/* Tabs */}
         <div className="mt-6 flex items-center gap-5 border-b border-white/10 overflow-x-auto">
           {[
@@ -305,7 +222,6 @@ export default function AdminDashboard() {
                   key={b.booking_id}
                   b={b}
                   onReconcile={() => reconcileWithRazorpay(b.booking_id)}
-                  onRetryNotification={() => retryNotification(b.booking_id)}
                   onCancel={() => cancelBooking(b.booking_id)}
                 />
               ))}
@@ -357,11 +273,10 @@ function maskPhoneDisplay(phone) {
   return `******${tail}`;
 }
 
-function BookingCard({ b, onReconcile, onRetryNotification, onCancel }) {
+function BookingCard({ b, onReconcile, onCancel }) {
   const [revealPhone, setRevealPhone] = useState(false);
   const bStatus = (b.booking_status || b.status || 'UNKNOWN').toUpperCase();
   const pStatus = (b.payment_status || 'PENDING').toUpperCase();
-  const nStatus = (b.notification_status || 'PENDING').toUpperCase();
   const slots = (b.slots || []).map((s) => s.time).join(', ');
 
   const bookingBadgeCls =
@@ -370,13 +285,6 @@ function BookingCard({ b, onReconcile, onRetryNotification, onCancel }) {
       : bStatus === 'PENDING_PAYMENT'
       ? 'border-yellow-400/50 bg-yellow-400/5 text-yellow-400'
       : 'border-red-500/50 bg-red-500/5 text-red-400';
-
-  const notifBadgeCls =
-    nStatus === 'SENT'
-      ? 'border-[#9EFF00]/50 bg-[#9EFF00]/10 text-[#9EFF00]'
-      : nStatus === 'FAILED'
-      ? 'border-red-500/50 bg-red-500/5 text-red-400'
-      : 'border-white/20 text-white/50';
 
   return (
     <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4 md:p-5" data-testid={`booking-card-${b.booking_id}`}>
@@ -389,9 +297,6 @@ function BookingCard({ b, onReconcile, onRetryNotification, onCancel }) {
             </span>
             <span className="inline-block px-2.5 py-1 border border-white/20 text-white/75 text-[9px] uppercase tracking-[0.25em]" style={{ fontFamily: 'Orbitron, sans-serif' }}>
               PAYMENT: {pStatus}
-            </span>
-            <span className={`inline-block px-2.5 py-1 border text-[9px] uppercase tracking-[0.25em] ${notifBadgeCls}`} style={{ fontFamily: 'Orbitron, sans-serif' }}>
-              NOTIFY: {nStatus}
             </span>
           </div>
 
@@ -430,15 +335,12 @@ function BookingCard({ b, onReconcile, onRetryNotification, onCancel }) {
               <span className="font-mono text-[#9EFF00]">{b.payment_id || 'N/A'}</span>
             </div>
             <div>
-              <span className="text-white/40 uppercase tracking-[0.15em] mr-2">WhatsApp SID:</span>
-              <span className="font-mono text-white/90">{b.notification_message_id || 'N/A'}</span>
+              <span className="text-white/40 uppercase tracking-[0.15em] mr-2">Payment Method:</span>
+              <span className="text-white/85">{b.payment_method || b.payment_provider || 'N/A'}</span>
             </div>
             <div>
-              <span className="text-white/40 uppercase tracking-[0.15em] mr-2">Delivery Info:</span>
-              <span className="text-white/85">
-                {b.notification_provider || 'N/A'} · {b.notification_attempts || 0} attempt(s)
-                {b.notification_sent_at ? ` · Sent ${b.notification_sent_at.split('T')[0]}` : ''}
-              </span>
+              <span className="text-white/40 uppercase tracking-[0.15em] mr-2">Source:</span>
+              <span className="text-white/85">{b.booking_source || 'ONLINE_RAZORPAY'}</span>
             </div>
           </div>
 
@@ -448,26 +350,10 @@ function BookingCard({ b, onReconcile, onRetryNotification, onCancel }) {
           {b.payment_failure_reason && (
             <div className="mt-2 text-xs text-red-400">Gateway note: {b.payment_failure_reason}</div>
           )}
-          {b.notification_error && nStatus !== 'SENT' && (
-            <div className="mt-2 text-xs text-yellow-400/90" data-testid={`notify-error-${b.booking_id}`}>
-              WhatsApp failure reason: {b.notification_error}
-            </div>
-          )}
         </div>
 
         {/* Actions */}
         <div className="flex flex-col gap-2 md:items-end">
-          {bStatus === 'CONFIRMED' && pStatus === 'PAID' && nStatus !== 'SENT' && (
-            <button
-              onClick={onRetryNotification}
-              data-testid={`retry-notify-${b.booking_id}`}
-              className="inline-flex items-center gap-2 rounded-full bg-[#9EFF00] px-4 py-2 text-black text-[10px] font-bold uppercase tracking-[0.2em] hover:scale-[1.03] transition-transform"
-              style={{ fontFamily: 'Orbitron, sans-serif' }}
-            >
-              <Send size={13} /> Retry Notification
-            </button>
-          )}
-
           {['PENDING_PAYMENT', 'FAILED', 'EXPIRED'].includes(bStatus) && b.payment_order_id && (
             <button
               onClick={onReconcile}

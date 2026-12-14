@@ -20,7 +20,10 @@ if str(BACKEND_DIR) not in sys.path:
 from database import get_db
 from models.booking import Booking
 from services.audit import emit_admin_alert, log_audit_event, sync_customer_summary
-from services.notifications import normalize_indian_phone, send_booking_confirmation_once
+from services.notifications import (
+    build_customer_notification_summary,
+    normalize_indian_phone,
+)
 from services.pricing import (
     calculate_booking_pricing_details,
     normalize_payment_option,
@@ -86,6 +89,10 @@ def _sanitize_public_bookings(docs: List[dict]) -> List[dict]:
         item = dict(doc)
         item.pop("_id", None)
         item["customer_phone"] = mask_phone_number(item.get("customer_phone", ""))
+        item["whatsapp_sent"] = False
+        item["notification_status"] = "DISABLED"
+        item["notification_delivery_status"] = "MANUAL_ONLY"
+        item["notification_user_message"] = build_customer_notification_summary(item)
         sanitized.append(item)
     return sanitized
 
@@ -144,14 +151,6 @@ async def _record_event_once(db, event_key: str, payload: dict) -> bool:
         return False
 
 
-async def _trigger_notifications_for_bookings(db, booking_ids: List[str]) -> List[dict]:
-    results = []
-    for bid in booking_ids:
-        res = await send_booking_confirmation_once(db, bid)
-        results.append({"booking_id": bid, **res})
-    return results
-
-
 async def _verify_and_confirm_captured_payment(
     db,
     order_id: str,
@@ -171,18 +170,18 @@ async def _verify_and_confirm_captured_payment(
         b.get("booking_status") == "CONFIRMED" and b.get("payment_status") == "PAID"
         for b in booking_docs
     ):
-        notif = await _trigger_notifications_for_bookings(
-            db, [b["booking_id"] for b in booking_docs]
-        )
         refreshed = await _find_order_bookings(db, order_id)
         return {
             "verified": True,
             "already_processed": True,
             "booking_status": "CONFIRMED",
             "payment_status": "PAID",
+            "payment_method": (refreshed[0].get("payment_method") or ""),
+            "payment_provider": (refreshed[0].get("payment_provider") or "RAZORPAY"),
+            "whatsapp_sent": False,
+            "notification_status": "DISABLED",
             "booking_id": refreshed[0]["booking_id"],
             "bookings": _sanitize_public_bookings(refreshed),
-            "notifications": notif,
         }
 
     # Verify payment directly with Razorpay API
@@ -340,6 +339,9 @@ async def _verify_and_confirm_captured_payment(
                     "remaining_balance_paise": rem_p,
                     "payment_verified_at": now_iso,
                     "payment_failure_reason": "",
+                    "notification_status": "DISABLED",
+                    "notification_delivery_status": "MANUAL_ONLY",
+                    "whatsapp_sent": False,
                     "updated_at": now_iso,
                 }
             },
@@ -413,9 +415,6 @@ async def _verify_and_confirm_captured_payment(
             target_route="/admin/payments",
         )
 
-    notif_results = await _trigger_notifications_for_bookings(
-        db, [b["booking_id"] for b in confirmed_docs]
-    )
     confirmed_docs = await _find_order_bookings(db, order_id)
 
     return {
@@ -425,9 +424,12 @@ async def _verify_and_confirm_captured_payment(
         "payment_status": "PAID",
         "payment_option": (confirmed_docs[0].get("payment_option") or "ADVANCE"),
         "settlement_status": (confirmed_docs[0].get("settlement_status") or "PARTIALLY_PAID"),
+        "payment_method": (confirmed_docs[0].get("payment_method") or ""),
+        "payment_provider": (confirmed_docs[0].get("payment_provider") or "RAZORPAY"),
+        "whatsapp_sent": False,
+        "notification_status": "DISABLED",
         "booking_id": confirmed_docs[0]["booking_id"],
         "bookings": _sanitize_public_bookings(confirmed_docs),
-        "notifications": notif_results,
     }
 
 
@@ -852,11 +854,17 @@ async def get_payment_status(booking_id: str):
         "payment_status": booking.get("payment_status"),
         "payment_option": booking.get("payment_option", "ADVANCE"),
         "settlement_status": booking.get("settlement_status", "PENDING"),
+        "payment_method": booking.get("payment_method", ""),
+        "payment_provider": booking.get("payment_provider", "RAZORPAY"),
+        "booking_source": booking.get("booking_source", "ONLINE_RAZORPAY"),
         "payment_order_id": booking.get("payment_order_id", ""),
         "payment_id": booking.get("payment_id", ""),
         "payment_expires_at": booking.get("payment_expires_at", ""),
         "payment_failure_reason": booking.get("payment_failure_reason", ""),
-        "notification_status": booking.get("notification_status", "PENDING"),
+        "whatsapp_sent": False,
+        "notification_status": "DISABLED",
+        "notification_delivery_status": "MANUAL_ONLY",
+        "notification_user_message": build_customer_notification_summary(booking),
         "bookings": _sanitize_public_bookings(group_bookings),
     }
 

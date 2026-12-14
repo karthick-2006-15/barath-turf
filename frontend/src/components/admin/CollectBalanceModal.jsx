@@ -20,8 +20,8 @@ export default function CollectBalanceModal({ booking, onClose, onSuccess }) {
 
   const [amount, setAmount] = useState(remaining > 0 ? String(remaining) : '');
   const [method, setMethod] = useState('CASH');
+  const [transactionRef, setTransactionRef] = useState('');
   const [notes, setNotes] = useState('');
-  const [sendWhatsappReceipt, setSendWhatsappReceipt] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
@@ -34,6 +34,7 @@ export default function CollectBalanceModal({ booking, onClose, onSuccess }) {
 
   const numericAmount = Number(amount);
   const isValidAmount = Number.isFinite(numericAmount) && numericAmount > 0 && numericAmount <= remaining;
+  const newRemaining = Math.max(0, remaining - (Number.isFinite(numericAmount) ? numericAmount : 0));
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -53,8 +54,8 @@ export default function CollectBalanceModal({ booking, onClose, onSuccess }) {
         {
           amount: numericAmount,
           method,
+          transaction_ref: transactionRef.trim(),
           notes: notes.trim(),
-          send_whatsapp_receipt: sendWhatsappReceipt,
           idempotency_key: idempotencyKey,
         },
         { withCredentials: true }
@@ -101,20 +102,26 @@ export default function CollectBalanceModal({ booking, onClose, onSuccess }) {
           </button>
         </div>
 
-        <div className="grid grid-cols-3 gap-2 rounded-xl bg-black/60 border border-white/10 p-3 mb-4 text-center">
+        <div className="grid grid-cols-4 gap-2 rounded-xl bg-black/60 border border-white/10 p-3 mb-4 text-center">
           <div>
             <div className="text-[10px] uppercase text-white/45">Total</div>
-            <div className="text-sm font-bold text-white">{formatINR(booking.total_amount)}</div>
+            <div className="text-xs sm:text-sm font-bold text-white">{formatINR(booking.total_amount)}</div>
           </div>
           <div>
-            <div className="text-[10px] uppercase text-white/45">Paid Online</div>
-            <div className="text-sm font-bold text-emerald-400">
-              {formatINR(booking.online_amount_paid ?? booking.advance_amount)}
+            <div className="text-[10px] uppercase text-white/45">Online</div>
+            <div className="text-xs sm:text-sm font-bold text-emerald-400">
+              {formatINR(booking.online_amount_paid ?? 0)}
             </div>
           </div>
           <div>
-            <div className="text-[10px] uppercase text-white/45">Outstanding</div>
-            <div className="text-sm font-black text-[#9EFF00]">{formatINR(remaining)}</div>
+            <div className="text-[10px] uppercase text-white/45">Venue</div>
+            <div className="text-xs sm:text-sm font-bold text-sky-400">
+              {formatINR(booking.venue_amount_collected ?? 0)}
+            </div>
+          </div>
+          <div>
+            <div className="text-[10px] uppercase text-white/45">Balance</div>
+            <div className="text-xs sm:text-sm font-black text-[#9EFF00]">{formatINR(remaining)}</div>
           </div>
         </div>
 
@@ -173,28 +180,43 @@ export default function CollectBalanceModal({ booking, onClose, onSuccess }) {
             </div>
           </div>
 
+          {method !== 'CASH' && (
+            <div>
+              <label className="block text-xs font-medium text-white/75 mb-1.5">
+                {method === 'UPI' ? 'UPI Transaction Ref / UTR (Optional)' : 'Transaction Reference (Optional)'}
+              </label>
+              <input
+                type="text"
+                value={transactionRef}
+                onChange={(e) => setTransactionRef(e.target.value)}
+                placeholder={method === 'UPI' ? 'e.g., 432189001234' : 'POS slip / reference'}
+                data-testid="collect-tx-ref-input"
+                className="w-full min-h-[40px] rounded-xl border border-white/15 bg-black px-3.5 py-2 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#9EFF00]"
+              />
+            </div>
+          )}
+
           <div>
             <label className="block text-xs font-medium text-white/75 mb-1.5">
-              Notes / Reference (Optional)
+              Collection Notes (Optional)
             </label>
             <input
               type="text"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="e.g., UPI Ref #8932 or cash counter"
+              placeholder="e.g., Paid at reception desk"
               className="w-full min-h-[40px] rounded-xl border border-white/15 bg-black px-3.5 py-2 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#9EFF00]"
             />
           </div>
 
-          <label className="flex items-center gap-2.5 text-xs text-white/75 cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={sendWhatsappReceipt}
-              onChange={(e) => setSendWhatsappReceipt(e.target.checked)}
-              className="h-4 w-4 accent-[#9EFF00]"
-            />
-            <span>Send WhatsApp payment receipt to customer (when configured)</span>
-          </label>
+          {isValidAmount && (
+            <div className="rounded-xl border border-[#9EFF00]/25 bg-[#9EFF00]/5 px-3 py-2 text-[11px] text-white/80 flex items-center justify-between">
+              <span>Recording {formatINR(numericAmount)} ({method})</span>
+              <span className="font-bold text-[#9EFF00]">
+                New Balance: {formatINR(newRemaining)}
+              </span>
+            </div>
+          )}
 
           <div className="flex items-center gap-2.5 pt-2">
             <button

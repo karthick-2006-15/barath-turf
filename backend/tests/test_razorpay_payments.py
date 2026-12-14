@@ -127,7 +127,6 @@ def reset_db_and_fakes(monkeypatch):
     fake_notif = FakeNotificationSender(should_fail=False)
 
     monkeypatch.setattr(payments_route, "get_razorpay_client", lambda: fake_rzp)
-    monkeypatch.setattr(notif_service, "get_notification_sender", lambda: fake_notif)
 
     with TestClient(srv.app) as client:
         # Clean test collections before each test
@@ -231,17 +230,9 @@ def test_01_successful_razorpay_payment_and_notification(reset_db_and_fakes):
 
     b = vdata["bookings"][0]
     assert b["payment_id"] == pay["id"]
-    assert b["notification_status"] == "SENT"
-
-    # Verify exact confirmation message format
-    assert len(fake_notif.sent_calls) == 1
-    msg = fake_notif.sent_calls[0]["message"]
-    assert "APEX SPORTS ARENA" in msg
-    assert "Booking Confirmed Successfully!" in msg
-    assert f"Booking ID: {order['booking_id']}" in msg
-    assert "Total Amount: ₹700" in msg
-    assert "Advance Paid: ₹210" in msg
-    assert "Balance at Venue: ₹490" in msg
+    assert b["notification_status"] == "DISABLED"
+    assert b["whatsapp_sent"] is False
+    assert len(fake_notif.sent_calls) == 0
 
     # Slot remains unavailable
     avail = client.get(f"/api/bookings/availability/{date_str}").json()
@@ -334,7 +325,8 @@ def test_04_refresh_payment_page_and_12_lost_connection_polls_and_confirms(reset
     assert s2["booking_status"] == "CONFIRMED"
     assert s2["payment_status"] == "PAID"
     assert s2["bookings"][0]["payment_id"] == pay["id"]
-    assert len(fake_notif.sent_calls) == 1
+    assert s2["bookings"][0]["whatsapp_sent"] is False
+    assert len(fake_notif.sent_calls) == 0
 
 
 def test_05_duplicate_webhook_and_11_duplicate_notification_prevention(reset_db_and_fakes):
@@ -395,8 +387,9 @@ def test_05_duplicate_webhook_and_11_duplicate_notification_prevention(reset_db_
     assert r3.status_code == 200
     assert r3.json()["already_processed"] is True
 
-    # Customer must receive exactly ONE confirmation message
-    assert len(fake_notif.sent_calls) == 1
+    # Automated WhatsApp dispatch must never occur on webhook delivery or duplicate replay
+    assert len(fake_notif.sent_calls) == 0
+    assert r3.json()["bookings"][0]["whatsapp_sent"] is False
 
 
 def test_06_delayed_webhook_after_verify_or_poll(reset_db_and_fakes):
@@ -432,7 +425,7 @@ def test_06_delayed_webhook_after_verify_or_poll(reset_db_and_fakes):
     )
     assert wh.status_code == 200
     assert wh.json()["already_processed"] is True
-    assert len(fake_notif.sent_calls) == 1
+    assert len(fake_notif.sent_calls) == 0
 
 
 def test_07_invalid_payment_and_webhook_signatures(reset_db_and_fakes):
@@ -532,12 +525,9 @@ def test_09_two_customers_same_slot_prevented(reset_db_and_fakes):
     assert r2.status_code == 409
 
 
-def test_10_payment_succeeds_but_notification_fails_and_admin_retries(reset_db_and_fakes, monkeypatch):
+def test_10_automated_twilio_notifications_removed_and_payment_verified(reset_db_and_fakes):
     client, fake_rzp, _ = reset_db_and_fakes
     date_str = _future_weekday(21)
-
-    failing_sender = FakeNotificationSender(should_fail=True)
-    monkeypatch.setattr(notif_service, "get_notification_sender", lambda: failing_sender)
 
     order = client.post(
         "/api/payments/razorpay/create-order",
@@ -549,6 +539,7 @@ def test_10_payment_succeeds_but_notification_fails_and_admin_retries(reset_db_a
         },
     ).json()
     pay = fake_rzp.seed_payment(order["razorpay_order_id"], status="captured")
+    pay["method"] = "upi"
     sig = _sign_checkout(order["razorpay_order_id"], pay["id"])
 
     verify_res = client.post(
@@ -562,22 +553,20 @@ def test_10_payment_succeeds_but_notification_fails_and_admin_retries(reset_db_a
     )
     assert verify_res.status_code == 200
     vdata = verify_res.json()
-    # Booking MUST remain confirmed & paid despite notification failure
     assert vdata["booking_status"] == "CONFIRMED"
     assert vdata["payment_status"] == "PAID"
-    assert vdata["bookings"][0]["notification_status"] == "FAILED"
+    assert vdata["bookings"][0]["notification_status"] == "DISABLED"
+    assert vdata["bookings"][0]["whatsapp_sent"] is False
+    assert vdata["bookings"][0]["payment_method"] == "UPI"
 
-    # Now provider recovers and admin retries notification
-    ok_sender = FakeNotificationSender(should_fail=False)
-    monkeypatch.setattr(notif_service, "get_notification_sender", lambda: ok_sender)
+    # Legacy automated Twilio admin retry/sync endpoints return 410 Gone
     headers = _create_admin_session(client)
     retry_res = client.post(
         f"/api/admin/bookings/{order['booking_id']}/retry-notification",
         headers=headers,
     )
-    assert retry_res.status_code == 200
-    assert retry_res.json()["sent"] is True
-    assert len(ok_sender.sent_calls) == 1
+    assert retry_res.status_code == 410
+    assert client.post("/api/notifications/twilio-status", data={}).status_code == 404
 
 
 def test_expired_reservation_releases_slot_and_protects_paid_slots(reset_db_and_fakes):
@@ -738,7 +727,7 @@ def test_reg1_checkout_dismiss_inflight_upi_and_late_capture_from_cancelled(rese
     assert wh_b.json()["booking_status"] == "CONFIRMED"
     assert wh_b.json()["payment_status"] == "PAID"
     assert 4 in client.get(f"/api/bookings/availability/{date_str}").json()["unavailable_slots"]
-    assert len(fake_notif.sent_calls) == 2
+    assert len(fake_notif.sent_calls) == 0
 
 
 def test_reg2_status_poll_recovers_captured_payment_after_local_expiry(reset_db_and_fakes):
@@ -774,7 +763,8 @@ def test_reg2_status_poll_recovers_captured_payment_after_local_expiry(reset_db_
     assert pdata["booking_status"] == "CONFIRMED"
     assert pdata["payment_status"] == "PAID"
     assert pdata["bookings"][0]["payment_id"] == pay["id"]
-    assert len(fake_notif.sent_calls) == 1
+    assert pdata["whatsapp_sent"] is False
+    assert len(fake_notif.sent_calls) == 0
 
 
 def test_reg3_webhook_transient_error_allows_safe_retry_with_same_event_id(reset_db_and_fakes, monkeypatch):
@@ -814,7 +804,7 @@ def test_reg3_webhook_transient_error_allows_safe_retry_with_same_event_id(reset
     r_ok = client.post("/api/payments/razorpay/webhook", content=wh_body, headers=headers)
     assert r_ok.status_code == 200
     assert r_ok.json()["booking_status"] == "CONFIRMED"
-    assert len(fake_notif.sent_calls) == 1
+    assert len(fake_notif.sent_calls) == 0
 
     # Subsequent duplicate retry with same event_id IS ignored
     r_dup = client.post("/api/payments/razorpay/webhook", content=wh_body, headers=headers)
@@ -890,85 +880,52 @@ def test_reg4_partial_multislot_conflict_rolls_back_all_locks(reset_db_and_fakes
     assert 7 not in avail
 
 
-def test_reg5_twilio_content_sid_omits_body_and_stale_claim_recovers(reset_db_and_fakes, monkeypatch):
-    client, _, _ = reset_db_and_fakes
-    captured_requests = []
+def test_reg5_confirmation_status_endpoint_disables_auto_whatsapp_and_exposes_payment_method(reset_db_and_fakes):
+    client, fake_rzp, _ = reset_db_and_fakes
+    date_str = _future_weekday(28)
 
-    class _MockResp:
-        status_code = 201
-        text = "{}"
+    order = client.post(
+        "/api/payments/razorpay/create-order",
+        json={
+            "customer_name": "Method Checker",
+            "customer_phone": "9876543210",
+            "booking_date": date_str,
+            "slot_ids": [15],
+        },
+    ).json()
 
-        def json(self):
-            return {"sid": "SM_TEMPLATE_OK"}
+    # Before payment, status endpoint must report PENDING_PAYMENT & unverified
+    pre = client.get(f"/api/payments/razorpay/status/{order['booking_id']}")
+    assert pre.status_code == 200
+    assert pre.json()["verified"] is False
+    assert pre.json()["booking_status"] == "PENDING_PAYMENT"
+    assert pre.json()["whatsapp_sent"] is False
 
-    class _MockAsyncClient:
-        def __init__(self, *args, **kwargs):
-            pass
+    pay = fake_rzp.seed_payment(order["razorpay_order_id"], status="captured")
+    pay["method"] = "upi"
+    sig = _sign_checkout(order["razorpay_order_id"], pay["id"])
+    verify = client.post(
+        "/api/payments/razorpay/verify",
+        json={
+            "booking_id": order["booking_id"],
+            "razorpay_order_id": order["razorpay_order_id"],
+            "razorpay_payment_id": pay["id"],
+            "razorpay_signature": sig,
+        },
+    )
+    assert verify.status_code == 200
 
-        async def __aenter__(self):
-            return self
-
-        async def __aexit__(self, *args):
-            return False
-
-        async def post(self, url, data=None, auth=None, **kwargs):
-            captured_requests.append({"url": url, "data": data, "auth": auth})
-            return _MockResp()
-
-    monkeypatch.setenv("NOTIFICATION_PROVIDER", "twilio_whatsapp")
-    monkeypatch.setenv("TWILIO_ACCOUNT_SID", "AC_TEST")
-    monkeypatch.setenv("TWILIO_AUTH_TOKEN", "TOK_TEST")
-    monkeypatch.setenv("TWILIO_WHATSAPP_FROM", "whatsapp:+14155238886")
-    monkeypatch.setenv("TWILIO_CONTENT_SID", "HX_APPROVED_TEMPLATE")
-    monkeypatch.setattr(notif_service, "get_notification_sender", notif_service.NotificationSender)
-    monkeypatch.setattr(notif_service.httpx, "AsyncClient", _MockAsyncClient)
-
-    bid = "APX_STALE_CLAIM_TEST"
-    stale_time = (datetime.now(timezone.utc) - timedelta(seconds=120)).isoformat()
-
-    async def _seed_and_send():
-        db = database.get_db()
-        await db.bookings.insert_one(
-            {
-                "booking_id": bid,
-                "customer_name": "Template Tester",
-                "customer_phone": "9876543210",
-                "booking_date": "2026-12-25",
-                "slots": [{"slot_id": 15, "time": "07:00 AM - 08:00 AM", "type": "morning", "price": 700}],
-                "total_amount": 700,
-                "advance_paid": 210,
-                "remaining_amount": 490,
-                "booking_status": "CONFIRMED",
-                "payment_status": "PAID",
-                "notification_status": "SENDING",
-                "notification_claimed_at": stale_time,
-                "whatsapp_sent": False,
-            }
-        )
-        res1 = await notif_service.send_booking_confirmation_once(db, bid)
-        # Second call after SENT must be skipped
-        res2 = await notif_service.send_booking_confirmation_once(db, bid, force_retry=True)
-        return res1, res2
-
-    res1, res2 = client.portal.call(_seed_and_send)
-    assert res1["sent"] is True
-    assert res2["skipped"] is True
-    assert len(captured_requests) == 1
-
-    sent_data = captured_requests[0]["data"]
-    assert sent_data["To"] == "whatsapp:+919876543210"
-    assert sent_data["ContentSid"] == "HX_APPROVED_TEMPLATE"
-    assert "Body" not in sent_data
-    vars_json = json.loads(sent_data["ContentVariables"])
-    assert vars_json == {
-        "1": "Template Tester",
-        "2": bid,
-        "3": "2026-12-25",
-        "4": "07:00 AM - 08:00 AM",
-        "5": "700",
-        "6": "210",
-        "7": "490",
-    }
+    post = client.get(f"/api/payments/razorpay/status/{order['booking_id']}")
+    assert post.status_code == 200
+    pdata = post.json()
+    assert pdata["verified"] is True
+    assert pdata["booking_status"] == "CONFIRMED"
+    assert pdata["payment_status"] == "PAID"
+    assert pdata["payment_method"] == "UPI"
+    assert pdata["payment_provider"] == "RAZORPAY"
+    assert pdata["whatsapp_sent"] is False
+    assert pdata["notification_status"] == "DISABLED"
+    assert pdata["bookings"][0]["whatsapp_sent"] is False
 
 
 def test_reg6_single_admin_bootstrap_cookie_flags_and_public_phone_masking(reset_db_and_fakes, monkeypatch):

@@ -13,6 +13,10 @@ class BlockedSlot(BaseModel):
     date: str
     slot_ids: List[int]
     reason: Optional[str] = ""
+    created_by_user_id: Optional[str] = ""
+    created_by_name: Optional[str] = ""
+    created_by_role: Optional[str] = ""
+    updated_at: Optional[str] = ""
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
     class Config:

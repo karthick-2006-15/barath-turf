@@ -24,8 +24,10 @@ import {
   ArrowRight,
   Smartphone,
   Wallet,
+  PlusCircle,
 } from 'lucide-react';
 import AdminLayout, { formatINR } from '@/components/admin/AdminLayout';
+import CreateManualBookingModal from '@/components/admin/CreateManualBookingModal';
 import { API } from '@/lib/api';
 
 const RANGE_OPTIONS = [
@@ -43,6 +45,7 @@ export default function AdminOverviewPage() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [manualOpen, setManualOpen] = useState(false);
 
   const fetchOverview = useCallback(async () => {
     setLoading(true);
@@ -149,15 +152,27 @@ export default function AdminOverviewPage() {
           : 'Live metrics across bookings, payments, and slot inventory'
       }
       actions={({ isOnline }) => (
-        <button
-          type="button"
-          onClick={fetchOverview}
-          disabled={!isOnline}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-medium text-white hover:border-[#9EFF00]/50 transition-colors disabled:opacity-45"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-          Refresh
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setManualOpen(true)}
+            disabled={!isOnline}
+            data-testid="overview-create-manual-booking-btn"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#9EFF00] text-black px-3.5 py-2 text-xs font-black uppercase tracking-wider hover:bg-[#b8ff47] transition-colors disabled:opacity-45"
+          >
+            <PlusCircle className="w-3.5 h-3.5" />
+            Create Manual Booking
+          </button>
+          <button
+            type="button"
+            onClick={fetchOverview}
+            disabled={!isOnline}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-medium text-white hover:border-[#9EFF00]/50 transition-colors disabled:opacity-45"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            Refresh
+          </button>
+        </div>
       )}
     >
       {({ role }) => (
@@ -327,6 +342,12 @@ export default function AdminOverviewPage() {
             </div>
           </div>
         </div>
+      )}
+      {manualOpen && (
+        <CreateManualBookingModal
+          onClose={() => setManualOpen(false)}
+          onCreated={() => fetchOverview()}
+        />
       )}
     </AdminLayout>
   );

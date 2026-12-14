@@ -195,6 +195,7 @@ async def ensure_indexes(db=None):
     await target_db.bookings.create_index([("booking_id", ASCENDING)], unique=True)
     await target_db.bookings.create_index([("payment_order_id", ASCENDING)], sparse=True)
     await target_db.bookings.create_index([("payment_id", ASCENDING)], sparse=True)
+    await target_db.bookings.create_index([("manual_idempotency_key", ASCENDING)], unique=True, sparse=True)
     await target_db.bookings.create_index(
         [("booking_date", ASCENDING), ("booking_status", ASCENDING), ("payment_status", ASCENDING)]
     )
@@ -235,6 +236,9 @@ async def ensure_indexes(db=None):
     await target_db.bootstrap_locks.create_index([("lock_key", ASCENDING)], unique=True)
     await target_db.admin_notifications.create_index([("created_at", DESCENDING)])
     await target_db.admin_push_subscriptions.create_index([("user_id", ASCENDING), ("endpoint", ASCENDING)], unique=True)
+    await target_db.blocked_slots.create_index([("date", ASCENDING)], unique=True)
+    await target_db.notifications.create_index([("booking_id", ASCENDING), ("event_type", ASCENDING)])
+    await target_db.notifications.create_index([("twilio_message_sid", ASCENDING)], sparse=True)
 
 
 def close_db():

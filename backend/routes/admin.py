@@ -17,12 +17,7 @@ from database import get_db
 from routes.auth import require_roles
 from routes.payments import _verify_and_confirm_captured_payment
 from services.audit import emit_admin_alert, log_audit_event, sync_customer_summary
-from services.notifications import (
-    normalize_indian_phone,
-    send_booking_confirmation_once,
-    send_sandbox_test_message,
-    validate_notification_config,
-)
+from services.notifications import validate_notification_config
 from services.razorpay_client import RazorpayError
 from services.slot_locks import release_expired_locks, release_locks_for_bookings
 
@@ -184,40 +179,31 @@ async def admin_cancel_booking(booking_id: str, request: Request):
 
 @router.post("/bookings/{booking_id}/retry-notification")
 async def admin_retry_notification(booking_id: str, request: Request):
-    """Retry sending the customer confirmation notification (OWNER / ADMIN)."""
-    actor = await require_roles(request, "OWNER", "ADMIN")
-    db = get_db()
-    booking = await db.bookings.find_one({"booking_id": booking_id}, {"_id": 0})
-    if not booking:
-        raise HTTPException(status_code=404, detail="Booking not found")
-    if booking.get("booking_status") != "CONFIRMED" or booking.get("payment_status") != "PAID":
-        raise HTTPException(
-            status_code=400,
-            detail="Notifications can only be sent after verified payment confirmation",
-        )
-    res = await send_booking_confirmation_once(db, booking_id, force_retry=True)
-    await log_audit_event(
-        db,
-        action="NOTIFICATION_RETRIED",
-        actor=actor,
-        target_id=booking_id,
-        booking_id=booking_id,
-        new_value={"status": res.get("status"), "sent": res.get("sent")},
-        reason="Admin manual notification retry",
+    """Automated Twilio WhatsApp notifications have been removed."""
+    await require_roles(request, "OWNER", "ADMIN")
+    raise HTTPException(
+        status_code=410,
+        detail="Automated Twilio WhatsApp notifications have been removed. Customers share receipts manually from confirmation.",
     )
-    return res
+
+
+@router.post("/bookings/{booking_id}/sync-notification")
+async def admin_sync_notification_status(booking_id: str, request: Request):
+    """Automated Twilio WhatsApp status sync has been removed."""
+    await require_roles(request, "OWNER", "ADMIN")
+    raise HTTPException(
+        status_code=410,
+        detail="Automated Twilio WhatsApp notifications have been removed.",
+    )
 
 
 @router.get("/notifications/config-status")
 async def admin_notification_config_status(request: Request):
-    """Return safe (secret-free) notification provider readiness (OWNER / ADMIN)."""
+    """Return disabled automated notification status."""
     await require_roles(request, "OWNER", "ADMIN")
-    cfg = validate_notification_config()
-    is_dev = (os.environ.get("APP_ENV") or "").strip().lower() in ("development", "local")
-    sandbox_flag = (os.environ.get("ENABLE_SANDBOX_NOTIFICATION_TEST") or "").strip().lower() == "true"
     return {
-        **cfg,
-        "sandbox_test_enabled": bool(is_dev and sandbox_flag),
+        **validate_notification_config(),
+        "sandbox_test_enabled": False,
     }
 
 
@@ -225,25 +211,11 @@ async def admin_notification_config_status(request: Request):
 async def admin_sandbox_notification_test(
     payload: SandboxNotificationTestRequest, request: Request
 ):
-    """Development-only admin endpoint to test Twilio WhatsApp Sandbox delivery."""
+    """Automated Twilio WhatsApp sandbox testing has been removed."""
     await require_roles(request, "OWNER", "ADMIN")
-    app_env = (os.environ.get("APP_ENV") or "").strip().lower()
-    enabled = (os.environ.get("ENABLE_SANDBOX_NOTIFICATION_TEST") or "").strip().lower() == "true"
-    if app_env not in ("development", "local") or not enabled:
-        raise HTTPException(
-            status_code=403,
-            detail="Sandbox notification test is disabled. Set APP_ENV=development and ENABLE_SANDBOX_NOTIFICATION_TEST=true.",
-        )
-
-    try:
-        normalized = normalize_indian_phone(payload.phone)
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-
-    return await send_sandbox_test_message(
-        to_phone=normalized,
-        customer_name=(payload.customer_name or "Apex Test Player").strip() or "Apex Test Player",
-        booking_date=payload.booking_date,
+    raise HTTPException(
+        status_code=410,
+        detail="Automated Twilio WhatsApp notifications have been removed.",
     )
 
 

@@ -105,6 +105,53 @@ async def acquire_slot_locks(
     return True, [], ""
 
 
+async def acquire_confirmed_slot_locks(
+    db,
+    booking_date: str,
+    slot_ids: List[int],
+    booking_id: str,
+) -> Tuple[bool, List[Tuple[str, int]], str]:
+    """
+    Atomically reserve and confirm (booking_date, slot_id) pairs in db.slot_locks
+    for admin manual / walk-in bookings. Never overrides existing locks or blocked slots.
+    Rolls back all acquired locks if any slot in a multi-slot selection conflicts.
+    """
+    await release_expired_locks(db)
+
+    blocked_ids = set(await get_blocked_slot_ids(db, booking_date))
+    blocked_conflicts = [(booking_date, sid) for sid in slot_ids if sid in blocked_ids]
+    if blocked_conflicts:
+        return False, blocked_conflicts, "blocked"
+
+    acquired: List[int] = []
+    now_iso = _now_iso()
+    for sid in slot_ids:
+        doc = {
+            "booking_date": booking_date,
+            "slot_id": sid,
+            "booking_id": booking_id,
+            "status": "CONFIRMED",
+            "created_at": now_iso,
+            "updated_at": now_iso,
+        }
+        try:
+            await db.slot_locks.insert_one(doc)
+            acquired.append(sid)
+        except DuplicateKeyError:
+            if acquired:
+                await db.slot_locks.delete_many(
+                    {
+                        "booking_date": booking_date,
+                        "booking_id": booking_id,
+                        "slot_id": {"$in": acquired},
+                        "status": "CONFIRMED",
+                    }
+                )
+            return False, [(booking_date, sid)], "already_reserved"
+
+    return True, [], ""
+
+
 async def confirm_slot_locks(
     db,
     booking_docs: List[dict],

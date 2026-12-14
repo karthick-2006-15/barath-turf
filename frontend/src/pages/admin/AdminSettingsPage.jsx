@@ -56,7 +56,7 @@ export default function AdminSettingsPage() {
         { withCredentials: true }
       );
       setSettings(res.data);
-      setMsg('Arena payment & notification settings saved.');
+      setMsg('Arena settings saved.');
       fetchData();
     } catch (err) {
       setError(err.response?.data?.detail || 'Failed to save settings.');

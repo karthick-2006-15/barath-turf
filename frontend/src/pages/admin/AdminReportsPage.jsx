@@ -85,8 +85,14 @@ export default function AdminReportsPage() {
     { label: 'Full Payments (100%)', value: formatINR(summary.total_full_payments), tone: 'text-sky-400' },
     { label: 'Venue Cash Collections', value: formatINR(summary.total_cash_collections), tone: 'text-emerald-300' },
     { label: 'Venue UPI Collections', value: formatINR(summary.total_upi_collections), tone: 'text-cyan-300' },
+    { label: 'Venue Card / Other', value: formatINR(summary.total_card_other_collections), tone: 'text-sky-200' },
     { label: 'Outstanding Balance', value: formatINR(summary.total_outstanding_balance), tone: 'text-amber-400' },
     { label: 'Total Refunds', value: formatINR(summary.total_refunds), tone: 'text-purple-300' },
+    {
+      label: 'Manual vs Online Bookings',
+      value: `${summary.manual_bookings_count ?? 0} / ${summary.online_bookings_count ?? 0}`,
+      tone: 'text-white',
+    },
   ];
 
   return (
@@ -158,6 +164,7 @@ export default function AdminReportsPage() {
             <option value="CASH">Cash (Venue)</option>
             <option value="UPI">UPI (Venue)</option>
             <option value="CARD">Card (Venue)</option>
+            <option value="OTHER">Other (Venue)</option>
           </select>
 
           <select
@@ -234,6 +241,46 @@ export default function AdminReportsPage() {
             )}
           </div>
         </div>
+
+        {/* Staff-wise Venue & Manual Collections */}
+        {report?.staff_collections?.length > 0 && (
+          <div className="rounded-2xl border border-white/10 bg-[#0a0a0a] overflow-x-auto">
+            <div className="px-4 py-3 border-b border-white/10">
+              <h2
+                className="text-xs sm:text-sm font-bold text-white uppercase tracking-wider"
+                style={{ fontFamily: 'Orbitron, sans-serif' }}
+              >
+                Staff-Wise Offline Collections
+              </h2>
+            </div>
+            <table className="w-full text-left min-w-[600px] text-xs">
+              <thead>
+                <tr className="border-b border-white/10 text-[10px] uppercase tracking-wider text-white/45 bg-black/50">
+                  <th className="py-2.5 px-4">Staff Member</th>
+                  <th className="py-2.5 px-4">Role</th>
+                  <th className="py-2.5 px-4 text-right">Cash</th>
+                  <th className="py-2.5 px-4 text-right">UPI</th>
+                  <th className="py-2.5 px-4 text-right">Card / Other</th>
+                  <th className="py-2.5 px-4 text-right">Transactions</th>
+                  <th className="py-2.5 px-4 text-right">Total Collected</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/[0.06]">
+                {report.staff_collections.map((st) => (
+                  <tr key={st.user_id} className="hover:bg-white/[0.02]">
+                    <td className="py-3 px-4 font-semibold text-white">{st.name}</td>
+                    <td className="py-3 px-4 text-white/60">{st.role}</td>
+                    <td className="py-3 px-4 text-right text-emerald-300">{formatINR(st.cash)}</td>
+                    <td className="py-3 px-4 text-right text-cyan-300">{formatINR(st.upi)}</td>
+                    <td className="py-3 px-4 text-right text-sky-300">{formatINR((st.card || 0) + (st.other || 0))}</td>
+                    <td className="py-3 px-4 text-right text-white/70">{st.count}</td>
+                    <td className="py-3 px-4 text-right font-black text-[#9EFF00]">{formatINR(st.total)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </AdminLayout>
   );

@@ -7,6 +7,7 @@ import re
 import sys
 from typing import Any, Dict, List, Optional, Tuple
 import uuid
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
@@ -18,15 +19,24 @@ if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
 from database import get_db
+from models.booking import Booking
 from routes.auth import VALID_ROLES, hash_password, require_roles
 from services.audit import emit_admin_alert, log_audit_event, sync_customer_summary
-from services.notifications import normalize_indian_phone, send_venue_collection_receipt
-from services.pricing import CANONICAL_SLOTS, parse_booking_date
-from services.slot_locks import release_expired_locks
+from services.notifications import normalize_indian_phone
+from services.pricing import (
+    CANONICAL_SLOTS,
+    calculate_booking_pricing_details,
+    get_slot_price,
+    is_weekend_date,
+    parse_booking_date,
+)
+from services.slot_locks import acquire_confirmed_slot_locks, release_expired_locks
 
 router = APIRouter(prefix="/admin", tags=["admin-operations"])
 
 VALID_COLLECTION_METHODS = ("CASH", "UPI", "CARD", "OTHER")
+VALID_MANUAL_SOURCES = ("ADMIN_MANUAL", "WALK_IN", "PHONE")
+IST_TZ = ZoneInfo("Asia/Kolkata")
 
 
 def _now_iso() -> str:
@@ -34,7 +44,26 @@ def _now_iso() -> str:
 
 
 def _today_str() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    return datetime.now(IST_TZ).strftime("%Y-%m-%d")
+
+
+def _is_manual_booking(doc: dict) -> bool:
+    return (
+        (doc.get("booking_source") or "").upper() in VALID_MANUAL_SOURCES
+        or (doc.get("payment_source") or "").upper() == "MANUAL"
+        or (doc.get("payment_provider") or "").upper() == "MANUAL"
+    )
+
+
+def _is_operational_booking(doc: dict) -> bool:
+    """Return True for confirmed Razorpay-verified bookings OR admin-confirmed manual bookings."""
+    b_status = (doc.get("booking_status") or doc.get("status", "")).upper()
+    if b_status != "CONFIRMED":
+        return False
+    p_status = (doc.get("payment_status") or "").upper()
+    if p_status in ("PAID", "VERIFIED"):
+        return True
+    return _is_manual_booking(doc)
 
 
 def _resolve_date_range(
@@ -42,7 +71,7 @@ def _resolve_date_range(
     start_date: Optional[str] = None,
     end_date: Optional[str] = None,
 ) -> Tuple[str, str]:
-    today = datetime.now(timezone.utc).date()
+    today = datetime.now(IST_TZ).date()
     r = (range_name or "today").strip().lower()
     if r == "today":
         s = e = today
@@ -95,17 +124,35 @@ def _booking_paise_snapshot(doc: dict) -> Dict[str, int]:
 def _enrich_booking_view(doc: dict) -> dict:
     item = dict(doc)
     snap = _booking_paise_snapshot(item)
-    p_opt = (item.get("payment_option") or ("FULL" if snap["remaining_paise"] == 0 and snap["online_paise"] > 0 else "ADVANCE")).upper()
-    if "settlement_status" not in item:
-        if item.get("payment_status") != "PAID":
-            settlement = item.get("payment_status", "PENDING")
-        elif snap["remaining_paise"] == 0:
-            settlement = "PAID"
+    is_manual = _is_manual_booking(item)
+    b_source = (item.get("booking_source") or ("ADMIN_MANUAL" if is_manual else "ONLINE_RAZORPAY")).upper()
+    p_source = (item.get("payment_source") or ("MANUAL" if is_manual else "ONLINE")).upper()
+
+    if is_manual:
+        if snap["remaining_paise"] == 0:
+            default_opt = "FULL"
+        elif snap["paid_paise"] > 0:
+            default_opt = "PARTIAL"
         else:
+            default_opt = "PAY_AT_VENUE"
+    else:
+        default_opt = "FULL" if snap["remaining_paise"] == 0 and snap["online_paise"] > 0 else "ADVANCE"
+
+    p_opt = (item.get("payment_option") or default_opt).upper()
+
+    if "settlement_status" not in item or not item.get("settlement_status"):
+        if snap["remaining_paise"] == 0 and (item.get("payment_status") == "PAID" or is_manual):
+            settlement = "PAID"
+        elif snap["paid_paise"] > 0 and snap["remaining_paise"] > 0:
             settlement = "PARTIALLY_PAID"
+        else:
+            settlement = item.get("payment_status", "PENDING")
     else:
         settlement = item["settlement_status"]
 
+    item["booking_source"] = b_source
+    item["payment_source"] = p_source
+    item["is_manual"] = is_manual
     item["payment_option"] = p_opt
     item["settlement_status"] = settlement
     item["online_amount_paid"] = snap["online_paise"] // 100
@@ -138,11 +185,7 @@ async def admin_overview(
         {"_id": 0},
     ).to_list(5000)
 
-    confirmed = [
-        b for b in bookings
-        if (b.get("booking_status") or b.get("status", "")).upper() == "CONFIRMED"
-        and (b.get("payment_status") or "").upper() in ("PAID", "VERIFIED")
-    ]
+    confirmed = [b for b in bookings if _is_operational_booking(b)]
     cancelled = [
         b for b in bookings
         if (b.get("booking_status") or b.get("status", "")).upper() == "CANCELLED"
@@ -154,17 +197,25 @@ async def admin_overview(
     full_online_p = 0
     venue_p = 0
     pending_p = 0
+    manual_count = 0
+    online_count = 0
     trend_map: Dict[str, Dict[str, int]] = {}
 
     for b in confirmed:
         snap = _booking_paise_snapshot(b)
+        is_man = _is_manual_booking(b)
+        if is_man:
+            manual_count += 1
+        else:
+            online_count += 1
         p_opt = (b.get("payment_option") or ("FULL" if snap["remaining_paise"] == 0 and snap["online_paise"] > 0 else "ADVANCE")).upper()
         total_rev_p += snap["total_paise"]
         online_p += snap["online_paise"]
-        if p_opt == "FULL":
-            full_online_p += snap["online_paise"]
-        else:
-            online_advance_p += snap["online_paise"]
+        if not is_man:
+            if p_opt == "FULL":
+                full_online_p += snap["online_paise"]
+            else:
+                online_advance_p += snap["online_paise"]
         venue_p += snap["venue_paise"]
         pending_p += snap["remaining_paise"]
 
@@ -193,7 +244,10 @@ async def admin_overview(
     card_other_collected_p = 0
     if confirmed_ids:
         venue_txs = await db.payments.find(
-            {"booking_id": {"$in": confirmed_ids}, "payment_type": "VENUE_BALANCE"},
+            {
+                "booking_id": {"$in": confirmed_ids},
+                "payment_type": {"$in": ["VENUE_BALANCE", "MANUAL_COLLECTION"]},
+            },
             {"_id": 0, "method": 1, "amount_paise": 1, "amount": 1},
         ).to_list(5000)
         for tx in venue_txs:
@@ -224,6 +278,8 @@ async def admin_overview(
         "end_date": e_date,
         "slot_reference_date": slot_ref_date,
         "total_bookings": len(confirmed),
+        "manual_bookings": manual_count,
+        "online_bookings": online_count,
         "total_revenue": total_rev_p // 100,
         "online_collected": online_p // 100,
         "online_advance_collected": online_advance_p // 100,
@@ -259,9 +315,11 @@ async def admin_daily_schedule(
 
     target_date = date or _today_str()
     try:
-        parse_booking_date(target_date)
+        parsed_dt = parse_booking_date(target_date)
+        weekend = is_weekend_date(target_date)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    void_dt = parsed_dt
 
     locks = await db.slot_locks.find({"booking_date": target_date}, {"_id": 0}).to_list(100)
     blocked_doc = await db.blocked_slots.find_one({"date": target_date}, {"_id": 0})
@@ -278,21 +336,33 @@ async def admin_daily_schedule(
     for sid, meta in CANONICAL_SLOTS.items():
         lock = lock_by_slot.get(sid)
         attached = booking_by_id.get(lock["booking_id"]) if lock else None
-        if sid in blocked_ids:
-            slot_state = "BLOCKED"
-        elif lock and lock.get("status") == "CONFIRMED":
+        if lock and lock.get("status") == "CONFIRMED":
             slot_state = "BOOKED"
+            sett = (attached or {}).get("settlement_status", "PAID").upper()
+            if sett == "PAID":
+                visual_state = "CONFIRMED_PAID"
+            elif sett == "PARTIALLY_PAID":
+                visual_state = "CONFIRMED_PARTIAL"
+            else:
+                visual_state = "CONFIRMED_PENDING"
         elif lock:
             slot_state = "TEMPORARILY_RESERVED"
+            visual_state = "TEMPORARILY_RESERVED"
+        elif sid in blocked_ids:
+            slot_state = "BLOCKED"
+            visual_state = "BLOCKED"
         else:
             slot_state = "AVAILABLE"
+            visual_state = "AVAILABLE"
 
         slot_rows.append(
             {
                 "slot_id": sid,
                 "time": meta["time"],
                 "type": meta["type"],
+                "price": get_slot_price(meta["type"], weekend),
                 "slot_status": slot_state,
+                "visual_status": visual_state,
                 "booking": attached,
                 "block_reason": (blocked_doc or {}).get("reason", "") if sid in blocked_ids else "",
             }
@@ -329,11 +399,433 @@ async def admin_daily_schedule(
     }
 
 
+# ---------- 2.2B Admin Manual Booking & Booking Details ----------
+
+class ManualBookingCreateRequest(BaseModel):
+    customer_name: str = Field(..., min_length=2)
+    customer_phone: str
+    booking_date: str
+    slot_ids: List[int] = Field(..., min_length=1)
+    booking_source: str = "WALK_IN"  # ADMIN_MANUAL | WALK_IN | PHONE
+    payment_method: str = "CASH"     # CASH | UPI | CARD | OTHER
+    payment_amount: int = Field(0, ge=0)
+    transaction_ref: Optional[str] = ""
+    notes: Optional[str] = ""
+    idempotency_key: Optional[str] = None
+
+
+@router.get("/manual-bookings/availability")
+async def admin_manual_booking_availability(request: Request, date: Optional[str] = None):
+    """Fetch live slot availability and canonical pricing for Admin Manual Booking."""
+    await require_roles(request, "OWNER", "ADMIN", "STAFF")
+    db = get_db()
+    await release_expired_locks(db)
+
+    target_date = date or _today_str()
+    try:
+        parse_booking_date(target_date)
+        weekend = is_weekend_date(target_date)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    locks = await db.slot_locks.find({"booking_date": target_date}, {"_id": 0}).to_list(100)
+    blocked_doc = await db.blocked_slots.find_one({"date": target_date}, {"_id": 0})
+    blocked_ids = set((blocked_doc or {}).get("slot_ids", []))
+    lock_by_slot = {l["slot_id"]: l for l in locks}
+
+    booking_ids = list({l.get("booking_id") for l in locks if l.get("booking_id")})
+    booking_map: Dict[str, dict] = {}
+    if booking_ids:
+        b_docs = await db.bookings.find(
+            {"booking_id": {"$in": booking_ids}},
+            {"_id": 0, "booking_id": 1, "customer_name": 1, "booking_source": 1, "settlement_status": 1},
+        ).to_list(200)
+        booking_map = {d["booking_id"]: d for d in b_docs}
+
+    morning_rate = get_slot_price("morning", weekend)
+    night_rate = get_slot_price("night", weekend)
+    slots_out = []
+    for sid, meta in CANONICAL_SLOTS.items():
+        lock = lock_by_slot.get(sid)
+        if sid in blocked_ids:
+            status = "BLOCKED"
+        elif lock and lock.get("status") == "CONFIRMED":
+            status = "BOOKED"
+        elif lock:
+            status = "TEMPORARILY_RESERVED"
+        else:
+            status = "AVAILABLE"
+
+        b_meta = booking_map.get((lock or {}).get("booking_id", ""))
+        price = morning_rate if meta["type"] == "morning" else night_rate
+        slots_out.append(
+            {
+                "slot_id": sid,
+                "time": meta["time"],
+                "type": meta["type"],
+                "price": price,
+                "price_paise": price * 100,
+                "status": status,
+                "booking_id": b_meta["booking_id"] if b_meta else None,
+                "booking_source": b_meta.get("booking_source") if b_meta else None,
+                "customer_name": b_meta.get("customer_name") if b_meta else None,
+                "settlement_status": b_meta.get("settlement_status") if b_meta else None,
+            }
+        )
+
+    return {
+        "date": target_date,
+        "today_ist": _today_str(),
+        "is_weekend": weekend,
+        "rates": {"morning": morning_rate, "night": night_rate},
+        "slots": slots_out,
+        "available_count": sum(1 for s in slots_out if s["status"] == "AVAILABLE"),
+    }
+
+
+@router.post("/manual-bookings")
+async def create_manual_booking(payload: ManualBookingCreateRequest, request: Request):
+    """
+    Create an admin-confirmed walk-in / phone / manual booking with optional full or partial
+    offline payment collection (CASH, UPI, CARD, OTHER) and atomic double-booking protection.
+    """
+    actor = await require_roles(request, "OWNER", "ADMIN", "STAFF")
+    db = get_db()
+
+    customer_name = (payload.customer_name or "").strip()
+    if len(customer_name) < 2:
+        raise HTTPException(status_code=400, detail="Valid customer name (min 2 chars) is required")
+
+    try:
+        normalized_phone = normalize_indian_phone(payload.customer_phone)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    try:
+        parsed_dt = parse_booking_date(payload.booking_date)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    today_ist = datetime.now(IST_TZ).date()
+    if parsed_dt.date() < today_ist:
+        raise HTTPException(status_code=400, detail="Cannot create manual bookings for past dates")
+
+    b_source = (payload.booking_source or "WALK_IN").strip().upper()
+    if b_source not in VALID_MANUAL_SOURCES:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid booking_source. Expected one of {', '.join(VALID_MANUAL_SOURCES)}",
+        )
+
+    idem_key_req = (payload.idempotency_key or "").strip()
+    if idem_key_req:
+        existing_booking = await db.bookings.find_one(
+            {"manual_idempotency_key": idem_key_req}, {"_id": 0}
+        )
+        if existing_booking:
+            existing_tx = await db.payments.find_one(
+                {"booking_id": existing_booking["booking_id"], "payment_type": "MANUAL_COLLECTION"},
+                {"_id": 0},
+            )
+            return {
+                "duplicate_ignored": True,
+                "booking": _enrich_booking_view(existing_booking),
+                "payment_record": existing_tx,
+            }
+
+    try:
+        details = calculate_booking_pricing_details(payload.booking_date, payload.slot_ids, "FULL")
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    slots = details["slots"]
+    slot_ids_clean = [s["slot_id"] for s in slots]
+    total_inr = details["total_amount_inr"]
+    total_paise = details["total_amount_paise"]
+    paid_inr = int(payload.payment_amount or 0)
+    if paid_inr < 0:
+        raise HTTPException(status_code=400, detail="Payment amount cannot be negative")
+    paid_paise = paid_inr * 100
+    if paid_paise > total_paise:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Payment amount ₹{paid_inr} exceeds booking total ₹{total_inr}",
+        )
+
+    method = (payload.payment_method or "CASH").strip().upper()
+    if paid_paise > 0 and method not in VALID_COLLECTION_METHODS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid collection method. Expected one of {', '.join(VALID_COLLECTION_METHODS)}",
+        )
+
+    remaining_paise = total_paise - paid_paise
+    remaining_inr = remaining_paise // 100
+    if paid_paise == total_paise:
+        pay_status = "PAID"
+        settlement = "PAID"
+        pay_option = "FULL"
+    elif paid_paise > 0:
+        pay_status = "PARTIALLY_PAID"
+        settlement = "PARTIALLY_PAID"
+        pay_option = "PARTIAL"
+    else:
+        pay_status = "PENDING"
+        settlement = "PENDING"
+        pay_option = "PAY_AT_VENUE"
+
+    booking_obj = Booking(
+        customer_name=customer_name,
+        customer_phone=normalized_phone,
+        booking_date=payload.booking_date,
+        slots=slots,
+        total_amount=total_inr,
+        advance_paid=0,
+        remaining_amount=remaining_inr,
+        payment_option=pay_option,
+        total_amount_paise=total_paise,
+        required_online_amount=0,
+        required_online_paise=0,
+        online_amount_paid=0,
+        online_amount_paid_paise=0,
+        venue_amount_collected=paid_inr,
+        venue_amount_collected_paise=paid_paise,
+        amount_paid_total=paid_inr,
+        amount_paid_total_paise=paid_paise,
+        remaining_balance_paise=remaining_paise,
+        booking_status="CONFIRMED",
+        status="CONFIRMED",
+        payment_status=pay_status,
+        settlement_status=settlement,
+        payment_verification_status="OFFLINE",
+        payment_method=method if paid_paise > 0 else "",
+        payment_provider="MANUAL",
+        booking_source=b_source,
+        payment_source="MANUAL",
+        created_by_user_id=actor["user_id"],
+        created_by_name=actor.get("name", actor.get("email", "")),
+        created_by_role=actor.get("role", "STAFF"),
+        handled_by_user_id=actor["user_id"],
+        handled_by_name=actor.get("name", actor.get("email", "")),
+        last_collected_at=_now_iso() if paid_paise > 0 else "",
+        last_collected_by_name=actor.get("name", actor.get("email", "")) if paid_paise > 0 else "",
+        last_collection_method=method if paid_paise > 0 else "",
+        utr_number=(payload.transaction_ref or "").strip()[:120],
+        manual_notes=(payload.notes or "").strip()[:300],
+        special_notes=(payload.notes or "").strip()[:300],
+        is_weekend=details["is_weekend"],
+        notification_status="NOT_APPLICABLE",
+        notification_delivery_status="NOT_APPLICABLE",
+    )
+
+    locked, conflicts, reason = await acquire_confirmed_slot_locks(
+        db, payload.booking_date, slot_ids_clean, booking_obj.booking_id
+    )
+    if not locked:
+        if reason == "blocked":
+            raise HTTPException(
+                status_code=409,
+                detail=f"Selected slot(s) are blocked for maintenance: {conflicts}",
+            )
+        raise HTTPException(
+            status_code=409,
+            detail="Selected slot(s) are already booked or temporarily reserved. Refresh availability and pick another slot.",
+        )
+
+    booking_doc = booking_obj.dict()
+    booking_doc["created_at"] = booking_obj.created_at.isoformat()
+    booking_doc["updated_at"] = booking_obj.updated_at.isoformat()
+    if idem_key_req:
+        booking_doc["manual_idempotency_key"] = idem_key_req
+
+    try:
+        await db.bookings.insert_one(dict(booking_doc))
+    except DuplicateKeyError:
+        await db.slot_locks.delete_many(
+            {"booking_id": booking_obj.booking_id, "booking_date": payload.booking_date}
+        )
+        if idem_key_req:
+            existing_booking = await db.bookings.find_one(
+                {"manual_idempotency_key": idem_key_req}, {"_id": 0}
+            )
+            if existing_booking:
+                existing_tx = await db.payments.find_one(
+                    {"booking_id": existing_booking["booking_id"], "payment_type": "MANUAL_COLLECTION"},
+                    {"_id": 0},
+                )
+                return {
+                    "duplicate_ignored": True,
+                    "booking": _enrich_booking_view(existing_booking),
+                    "payment_record": existing_tx,
+                }
+        raise HTTPException(status_code=409, detail="Duplicate manual booking request detected.")
+    except Exception as exc:
+        await db.slot_locks.delete_many(
+            {"booking_id": booking_obj.booking_id, "booking_date": payload.booking_date}
+        )
+        raise HTTPException(status_code=500, detail="Failed to save manual booking") from exc
+
+    now_iso = _now_iso()
+    ledger_doc = None
+    tx_ref = (payload.transaction_ref or "").strip()[:120]
+    notes_clean = (payload.notes or "").strip()[:300]
+    if paid_paise > 0:
+        payment_record_id = f"PAY-{uuid.uuid4().hex[:12].upper()}"
+        tx_idem = f"manual:{idem_key_req}" if idem_key_req else f"manual:{booking_obj.booking_id}:{payment_record_id}"
+        ledger_doc = {
+            "payment_record_id": payment_record_id,
+            "idempotency_key": tx_idem,
+            "booking_id": booking_obj.booking_id,
+            "customer_name": customer_name,
+            "customer_phone": normalized_phone,
+            "booking_date": payload.booking_date,
+            "payment_type": "MANUAL_COLLECTION",
+            "payment_source": "MANUAL",
+            "payment_option": pay_option,
+            "method": method,
+            "transaction_ref": tx_ref,
+            "amount": paid_inr,
+            "amount_paise": paid_paise,
+            "currency": "INR",
+            "status": "CAPTURED",
+            "collected_by_user_id": actor["user_id"],
+            "collected_by_name": actor.get("name", actor.get("email", "")),
+            "collected_by_role": actor.get("role", "STAFF"),
+            "notes": notes_clean or f"{b_source.replace('_', ' ').title()} booking payment",
+            "created_at": now_iso,
+        }
+        try:
+            await db.payments.insert_one(dict(ledger_doc))
+        except DuplicateKeyError:
+            pass
+
+    await sync_customer_summary(db, normalized_phone, customer_name)
+    await log_audit_event(
+        db,
+        action="MANUAL_BOOKING_CREATED",
+        actor=actor,
+        target_id=booking_obj.booking_id,
+        booking_id=booking_obj.booking_id,
+        new_value={
+            "booking_source": b_source,
+            "slot_ids": slot_ids_clean,
+            "total_amount_paise": total_paise,
+            "collected_paise": paid_paise,
+            "remaining_balance_paise": remaining_paise,
+            "method": method if paid_paise > 0 else "NONE",
+            "settlement_status": settlement,
+            "transaction_ref": tx_ref,
+        },
+        reason=notes_clean or f"Manual booking ({b_source})",
+    )
+    if paid_paise > 0 and ledger_doc:
+        await log_audit_event(
+            db,
+            action="PAYMENT_COLLECTED",
+            actor=actor,
+            target_id=ledger_doc["payment_record_id"],
+            booking_id=booking_obj.booking_id,
+            new_value={
+                "collected_paise": paid_paise,
+                "method": method,
+                "transaction_ref": tx_ref,
+                "remaining_balance_paise": remaining_paise,
+            },
+            reason=notes_clean or f"Initial manual {method} collection",
+        )
+    await emit_admin_alert(
+        db,
+        event_type="BOOKING_CONFIRMED",
+        title=f"Manual Booking · {booking_obj.booking_id}",
+        body=f"{payload.booking_date} · {len(slots)} slot(s) · ₹{paid_inr} collected ({method if paid_paise > 0 else 'Pending'}).",
+        booking_id=booking_obj.booking_id,
+        target_route="/admin/bookings",
+    )
+
+    return {
+        "duplicate_ignored": False,
+        "booking": _enrich_booking_view(booking_doc),
+        "payment_record": ledger_doc,
+    }
+
+
+@router.get("/manual-bookings/summary")
+async def admin_manual_booking_summary(request: Request, date: Optional[str] = None):
+    """Return daily summary of manual bookings and venue collections."""
+    user = await require_roles(request, "OWNER", "ADMIN", "STAFF")
+    db = get_db()
+    target_date = date or _today_str()
+    try:
+        parse_booking_date(target_date)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    day_bookings = await db.bookings.find({"booking_date": target_date}, {"_id": 0}).to_list(1000)
+    operational = [b for b in day_bookings if _is_operational_booking(b)]
+    manual_bookings = [b for b in operational if _is_manual_booking(b)]
+    online_bookings = [b for b in operational if not _is_manual_booking(b)]
+
+    tx_query: Dict[str, Any] = {
+        "booking_date": target_date,
+        "payment_type": {"$in": ["VENUE_BALANCE", "MANUAL_COLLECTION"]},
+    }
+    if user["role"] == "STAFF":
+        tx_query["collected_by_user_id"] = user["user_id"]
+    txs = await db.payments.find(tx_query, {"_id": 0}).to_list(2000)
+
+    by_method = {"CASH": 0, "UPI": 0, "CARD": 0, "OTHER": 0}
+    for tx in txs:
+        m = (tx.get("method") or "OTHER").upper()
+        amt_inr = int(tx.get("amount_paise") or int(tx.get("amount", 0)) * 100) // 100
+        by_method[m if m in by_method else "OTHER"] += amt_inr
+
+    return {
+        "date": target_date,
+        "manual_bookings_count": len(manual_bookings),
+        "online_bookings_count": len(online_bookings),
+        "manual_booking_value": sum(_booking_paise_snapshot(b)["total_paise"] for b in manual_bookings) // 100,
+        "manual_outstanding_balance": sum(_booking_paise_snapshot(b)["remaining_paise"] for b in manual_bookings) // 100,
+        "collections_by_method": by_method,
+        "total_venue_collected": sum(by_method.values()),
+    }
+
+
+@router.get("/bookings/{booking_id}/details")
+async def admin_booking_details(booking_id: str, request: Request):
+    """Fetch complete booking details, immutable payment history, and (for admins) audit logs."""
+    user = await require_roles(request, "OWNER", "ADMIN", "STAFF")
+    db = get_db()
+
+    booking = await db.bookings.find_one({"booking_id": booking_id}, {"_id": 0})
+    if not booking:
+        raise HTTPException(status_code=404, detail="Booking not found")
+
+    txs = (
+        await db.payments.find({"booking_id": booking_id}, {"_id": 0})
+        .sort("created_at", 1)
+        .to_list(200)
+    )
+    audits: List[dict] = []
+    if user["role"] in ("OWNER", "ADMIN"):
+        audits = (
+            await db.audit_logs.find({"booking_id": booking_id}, {"_id": 0})
+            .sort("timestamp", -1)
+            .to_list(100)
+        )
+
+    return {
+        "booking": _enrich_booking_view(booking),
+        "payment_history": txs,
+        "audit_history": audits,
+    }
+
+
 # ---------- 2.3 Balance Collection, Arrival & Adjustments ----------
 
 class CollectBalanceRequest(BaseModel):
     amount: int = Field(..., gt=0)
     method: str = "CASH"
+    transaction_ref: Optional[str] = ""
     notes: Optional[str] = ""
     send_whatsapp_receipt: bool = False
     idempotency_key: Optional[str] = None
@@ -421,8 +913,12 @@ async def collect_remaining_balance(
     booking = await db.bookings.find_one({"booking_id": booking_id}, {"_id": 0})
     if not booking:
         raise HTTPException(status_code=404, detail="Booking not found")
-    if booking.get("booking_status") != "CONFIRMED" or booking.get("payment_status") != "PAID":
-        raise HTTPException(status_code=400, detail="Only verified confirmed bookings can accept venue balance collection")
+    is_manual = _is_manual_booking(booking)
+    if booking.get("booking_status") != "CONFIRMED" or (not is_manual and booking.get("payment_status") != "PAID"):
+        raise HTTPException(
+            status_code=400,
+            detail="Only verified online bookings or confirmed manual bookings can accept venue balance collection",
+        )
 
     snap = _booking_paise_snapshot(booking)
     if snap["remaining_paise"] <= 0:
@@ -438,35 +934,45 @@ async def collect_remaining_balance(
     new_paid_total_paise = snap["online_paise"] + new_venue_paise
     new_remaining_paise = max(0, snap["total_paise"] - new_paid_total_paise)
     new_settlement = "PAID" if new_remaining_paise == 0 else "PARTIALLY_PAID"
+    tx_ref = (payload.transaction_ref or "").strip()[:120]
+
+    update_fields: Dict[str, Any] = {
+        "venue_amount_collected": new_venue_paise // 100,
+        "venue_amount_collected_paise": new_venue_paise,
+        "amount_paid_total": new_paid_total_paise // 100,
+        "amount_paid_total_paise": new_paid_total_paise,
+        "remaining_amount": new_remaining_paise // 100,
+        "remaining_balance_paise": new_remaining_paise,
+        "settlement_status": new_settlement,
+        "last_collected_at": now_iso,
+        "last_collected_by_name": actor.get("name", actor.get("email", "")),
+        "last_collection_method": method,
+        "handled_by_user_id": actor["user_id"],
+        "handled_by_name": actor.get("name", actor.get("email", "")),
+        "updated_at": now_iso,
+    }
+    if is_manual:
+        # Never mark Razorpay verification paid; only update manual booking payment_status
+        update_fields["payment_status"] = new_settlement
+    if tx_ref:
+        update_fields["utr_number"] = tx_ref
 
     # Atomic guard ensuring concurrent staff clicks cannot over-collect
+    status_filter = (
+        {"booking_status": "CONFIRMED"}
+        if is_manual
+        else {"booking_status": "CONFIRMED", "payment_status": "PAID"}
+    )
     updated_booking = await db.bookings.find_one_and_update(
         {
             "booking_id": booking_id,
-            "booking_status": "CONFIRMED",
-            "payment_status": "PAID",
+            **status_filter,
             "$or": [
                 {"remaining_balance_paise": {"$gte": amount_paise}},
                 {"remaining_balance_paise": {"$exists": False}, "remaining_amount": {"$gte": payload.amount}},
             ],
         },
-        {
-            "$set": {
-                "venue_amount_collected": new_venue_paise // 100,
-                "venue_amount_collected_paise": new_venue_paise,
-                "amount_paid_total": new_paid_total_paise // 100,
-                "amount_paid_total_paise": new_paid_total_paise,
-                "remaining_amount": new_remaining_paise // 100,
-                "remaining_balance_paise": new_remaining_paise,
-                "settlement_status": new_settlement,
-                "last_collected_at": now_iso,
-                "last_collected_by_name": actor.get("name", actor.get("email", "")),
-                "last_collection_method": method,
-                "handled_by_user_id": actor["user_id"],
-                "handled_by_name": actor.get("name", actor.get("email", "")),
-                "updated_at": now_iso,
-            }
-        },
+        {"$set": update_fields},
         return_document=True,
     )
     if not updated_booking:
@@ -490,8 +996,10 @@ async def collect_remaining_balance(
         "customer_phone": booking.get("customer_phone", ""),
         "booking_date": booking.get("booking_date", ""),
         "payment_type": "VENUE_BALANCE",
+        "payment_source": "VENUE",
         "payment_option": booking.get("payment_option", "ADVANCE"),
         "method": method,
+        "transaction_ref": tx_ref,
         "amount": int(payload.amount),
         "amount_paise": amount_paise,
         "currency": "INR",
@@ -527,17 +1035,11 @@ async def collect_remaining_balance(
         target_route="/admin/payments",
     )
 
-    receipt_result = None
-    if payload.send_whatsapp_receipt:
-        receipt_result = await send_venue_collection_receipt(
-            db, updated_booking, int(payload.amount), method, payment_record_id
-        )
-
     return {
         "duplicate_ignored": False,
         "payment_record": ledger_doc,
         "booking": _enrich_booking_view(updated_booking),
-        "receipt_notification": receipt_result,
+        "receipt_notification": None,
     }
 
 
@@ -629,18 +1131,16 @@ async def admin_payments_overview(
     user = await require_roles(request, "OWNER", "ADMIN", "STAFF")
     db = get_db()
 
-    booking_query: Dict[str, Any] = {
-        "booking_status": "CONFIRMED",
-        "payment_status": "PAID",
-    }
+    booking_query: Dict[str, Any] = {"booking_status": "CONFIRMED"}
     if date:
         booking_query["booking_date"] = date
 
-    confirmed_docs = await db.bookings.find(booking_query, {"_id": 0}).sort("booking_date", -1).to_list(1000)
+    confirmed_raw = await db.bookings.find(booking_query, {"_id": 0}).sort("booking_date", -1).to_list(1000)
+    confirmed_docs = [d for d in confirmed_raw if _is_operational_booking(d)]
     enriched = [_enrich_booking_view(d) for d in confirmed_docs]
 
-    fully_paid = [b for b in enriched if b["remaining_amount"] == 0 and b["payment_option"] == "FULL"]
-    advance_paid = [b for b in enriched if b["payment_option"] == "ADVANCE"]
+    fully_paid = [b for b in enriched if b["remaining_amount"] == 0]
+    advance_paid = [b for b in enriched if b["payment_option"] in ("ADVANCE", "PARTIAL")]
     balance_pending = [b for b in enriched if b["remaining_amount"] > 0]
 
     tx_query: Dict[str, Any] = {}
@@ -649,7 +1149,7 @@ async def admin_payments_overview(
     if method:
         tx_query["method"] = method.strip().upper()
     if user["role"] == "STAFF":
-        tx_query["payment_type"] = "VENUE_BALANCE"
+        tx_query["payment_type"] = {"$in": ["VENUE_BALANCE", "MANUAL_COLLECTION"]}
         tx_query["collected_by_user_id"] = user["user_id"]
 
     total_tx = await db.payments.count_documents(tx_query)
@@ -661,7 +1161,49 @@ async def admin_payments_overview(
         .limit(limit)
         .to_list(limit)
     )
-    venue_collections = [t for t in transactions if t.get("payment_type") == "VENUE_BALANCE"]
+    venue_collections = [
+        t for t in transactions if t.get("payment_type") in ("VENUE_BALANCE", "MANUAL_COLLECTION")
+    ]
+
+    method_totals_p = {"RAZORPAY": 0, "CASH": 0, "UPI": 0, "CARD": 0, "OTHER": 0}
+    staff_map: Dict[str, Dict[str, Any]] = {}
+    all_txs = await db.payments.find(tx_query, {"_id": 0}).to_list(5000)
+    for tx in all_txs:
+        ptype = tx.get("payment_type", "")
+        if ptype == "REFUND":
+            continue
+        amt_p = int(tx.get("amount_paise") or int(tx.get("amount", 0)) * 100)
+        m_raw = (tx.get("method") or "OTHER").upper()
+        if ptype in ("ONLINE_ADVANCE", "ONLINE_FULL"):
+            method_totals_p["RAZORPAY"] += amt_p
+        else:
+            key = m_raw if m_raw in ("CASH", "UPI", "CARD") else "OTHER"
+            method_totals_p[key] += amt_p
+            if user["role"] in ("OWNER", "ADMIN"):
+                uid = tx.get("collected_by_user_id") or "unknown"
+                row = staff_map.setdefault(
+                    uid,
+                    {
+                        "user_id": uid,
+                        "name": tx.get("collected_by_name") or uid,
+                        "role": tx.get("collected_by_role") or "STAFF",
+                        "total_paise": 0,
+                        "count": 0,
+                    },
+                )
+                row["total_paise"] += amt_p
+                row["count"] += 1
+
+    staff_wise = [
+        {
+            "user_id": s["user_id"],
+            "name": s["name"],
+            "role": s["role"],
+            "total_collected": s["total_paise"] // 100,
+            "count": s["count"],
+        }
+        for s in sorted(staff_map.values(), key=lambda x: x["total_paise"], reverse=True)
+    ]
 
     return {
         "fully_paid": fully_paid if user["role"] in ("OWNER", "ADMIN") else [],
@@ -669,6 +1211,8 @@ async def admin_payments_overview(
         "balance_pending": balance_pending,
         "venue_collections": venue_collections,
         "transactions": transactions,
+        "method_totals": {k: v // 100 for k, v in method_totals_p.items()},
+        "staff_wise_collections": staff_wise,
         "pagination": {"page": page, "limit": limit, "total": total_tx},
     }
 
@@ -692,11 +1236,7 @@ async def _compute_financial_report(
     target_bookings = (
         all_bookings
         if booking_status
-        else [
-            b for b in all_bookings
-            if (b.get("booking_status") or b.get("status", "")).upper() == "CONFIRMED"
-            and (b.get("payment_status") or "").upper() in ("PAID", "VERIFIED")
-        ]
+        else [b for b in all_bookings if _is_operational_booking(b)]
     )
 
     booking_ids = [b["booking_id"] for b in target_bookings]
@@ -710,17 +1250,25 @@ async def _compute_financial_report(
     total_advance_p = 0
     total_full_p = 0
     total_outstanding_p = 0
+    manual_bookings_count = 0
+    online_bookings_count = 0
     daily_map: Dict[str, Dict[str, int]] = {}
 
     for b in target_bookings:
         snap = _booking_paise_snapshot(b)
+        is_man = _is_manual_booking(b)
+        if is_man:
+            manual_bookings_count += 1
+        else:
+            online_bookings_count += 1
         p_opt = (b.get("payment_option") or ("FULL" if snap["remaining_paise"] == 0 else "ADVANCE")).upper()
         total_booking_value_p += snap["total_paise"]
         total_online_p += snap["online_paise"]
-        if p_opt == "FULL":
-            total_full_p += snap["online_paise"]
-        else:
-            total_advance_p += snap["online_paise"]
+        if not is_man:
+            if p_opt == "FULL":
+                total_full_p += snap["online_paise"]
+            else:
+                total_advance_p += snap["online_paise"]
         total_outstanding_p += snap["remaining_paise"]
 
         d = b.get("booking_date", s_date)
@@ -745,46 +1293,95 @@ async def _compute_financial_report(
 
     cash_p = 0
     upi_venue_p = 0
+    card_venue_p = 0
     other_venue_p = 0
     refunds_p = 0
+    staff_map: Dict[str, Dict[str, Any]] = {}
 
     for tx in tx_docs:
         ptype = tx.get("payment_type", "")
         amt_p = int(tx.get("amount_paise") or int(tx.get("amount", 0)) * 100)
         m = (tx.get("method") or "").upper()
         d = tx.get("booking_date", s_date)
-        if ptype == "VENUE_BALANCE":
+        if ptype in ("VENUE_BALANCE", "MANUAL_COLLECTION"):
             if m == "CASH":
                 cash_p += amt_p
             elif m == "UPI":
                 upi_venue_p += amt_p
+            elif m == "CARD":
+                card_venue_p += amt_p
             else:
                 other_venue_p += amt_p
+            uid = tx.get("collected_by_user_id") or "unknown"
+            st = staff_map.setdefault(
+                uid,
+                {
+                    "user_id": uid,
+                    "name": tx.get("collected_by_name") or uid,
+                    "role": tx.get("collected_by_role") or "STAFF",
+                    "cash_p": 0,
+                    "upi_p": 0,
+                    "card_p": 0,
+                    "other_p": 0,
+                    "total_p": 0,
+                    "count": 0,
+                },
+            )
+            if m == "CASH":
+                st["cash_p"] += amt_p
+            elif m == "UPI":
+                st["upi_p"] += amt_p
+            elif m == "CARD":
+                st["card_p"] += amt_p
+            else:
+                st["other_p"] += amt_p
+            st["total_p"] += amt_p
+            st["count"] += 1
         elif ptype == "REFUND":
             refunds_p += amt_p
             if d in daily_map:
                 daily_map[d]["refunds"] += amt_p // 100
                 daily_map[d]["net_collected"] = max(0, daily_map[d]["net_collected"] - (amt_p // 100))
 
-    venue_total_p = cash_p + upi_venue_p + other_venue_p
+    venue_total_p = cash_p + upi_venue_p + card_venue_p + other_venue_p
     net_collected_p = max(0, total_online_p + venue_total_p - refunds_p)
+
+    staff_collections = [
+        {
+            "user_id": s["user_id"],
+            "name": s["name"],
+            "role": s["role"],
+            "cash": s["cash_p"] // 100,
+            "upi": s["upi_p"] // 100,
+            "card": s["card_p"] // 100,
+            "other": s["other_p"] // 100,
+            "total": s["total_p"] // 100,
+            "count": s["count"],
+        }
+        for s in sorted(staff_map.values(), key=lambda x: x["total_p"], reverse=True)
+    ]
 
     return {
         "range": range_name,
         "start_date": s_date,
         "end_date": e_date,
         "total_bookings": len(target_bookings),
+        "manual_bookings_count": manual_bookings_count,
+        "online_bookings_count": online_bookings_count,
         "total_booking_value": total_booking_value_p // 100,
         "total_online_payments": total_online_p // 100,
         "total_advance_payments": total_advance_p // 100,
         "total_full_payments": total_full_p // 100,
         "total_cash_collections": cash_p // 100,
         "total_upi_collections": upi_venue_p // 100,
-        "total_card_other_collections": other_venue_p // 100,
+        "total_card_collections": card_venue_p // 100,
+        "total_other_collections": other_venue_p // 100,
+        "total_card_other_collections": (card_venue_p + other_venue_p) // 100,
         "total_venue_collections": venue_total_p // 100,
         "total_outstanding_balance": total_outstanding_p // 100,
         "total_refunds": refunds_p // 100,
         "net_collected_amount": net_collected_p // 100,
+        "staff_collections": staff_collections,
         "daily_breakdown": [{"date": d, **v} for d, v in sorted(daily_map.items())],
         "bookings": [_enrich_booking_view(b) for b in target_bookings],
     }
@@ -826,6 +1423,7 @@ async def admin_financial_reports_csv(
     writer.writerow([
         "Booking ID",
         "Date",
+        "Source",
         "Customer Name",
         "Phone",
         "Payment Option",
@@ -835,12 +1433,13 @@ async def admin_financial_reports_csv(
         "Paid Online (INR)",
         "Collected at Venue (INR)",
         "Remaining Balance (INR)",
-        "Razorpay Payment ID",
+        "Payment / UTR Reference",
     ])
     for b in report["bookings"]:
         writer.writerow([
             b.get("booking_id", ""),
             b.get("booking_date", ""),
+            b.get("booking_source", "ONLINE_RAZORPAY"),
             b.get("customer_name", ""),
             b.get("customer_phone", ""),
             b.get("payment_option", ""),
@@ -850,7 +1449,7 @@ async def admin_financial_reports_csv(
             b.get("online_amount_paid", 0),
             b.get("venue_amount_collected", 0),
             b.get("remaining_amount", 0),
-            b.get("payment_id", ""),
+            b.get("payment_id") or b.get("utr_number") or "",
         ])
 
     buf.seek(0)
@@ -920,9 +1519,9 @@ async def admin_calendar_view(
     for ds in date_strs:
         blk = blocked_by_date.get(ds, set())
         lmap = locks_by_date.get(ds, {})
-        booked_c = sum(1 for sid, l in lmap.items() if sid not in blk and l.get("status") == "CONFIRMED")
-        reserved_c = sum(1 for sid, l in lmap.items() if sid not in blk and l.get("status") != "CONFIRMED")
-        blocked_c = len(blk)
+        booked_c = sum(1 for sid, l in lmap.items() if l.get("status") == "CONFIRMED")
+        reserved_c = sum(1 for sid, l in lmap.items() if l.get("status") != "CONFIRMED")
+        blocked_c = len(blk - set(lmap.keys()))
         available_c = max(0, len(CANONICAL_SLOTS) - len(blk | set(lmap.keys())))
 
         day_item: Dict[str, Any] = {
@@ -938,24 +1537,45 @@ async def admin_calendar_view(
             slots_detail = []
             for sid, meta in CANONICAL_SLOTS.items():
                 lock = lmap.get(sid)
-                if sid in blk:
-                    st = "BLOCKED"
-                elif lock and lock.get("status") == "CONFIRMED":
+                b_info = bookings_by_id.get(lock["booking_id"]) if lock else None
+                if lock and lock.get("status") == "CONFIRMED":
                     st = "BOOKED"
+                    sett = (b_info or {}).get("settlement_status", "PAID").upper()
+                    if sett == "PAID":
+                        vis = "CONFIRMED_PAID"
+                    elif sett == "PARTIALLY_PAID":
+                        vis = "CONFIRMED_PARTIAL"
+                    else:
+                        vis = "CONFIRMED_PENDING"
                 elif lock:
                     st = "TEMPORARILY_RESERVED"
+                    vis = "TEMPORARILY_RESERVED"
+                elif sid in blk:
+                    st = "BLOCKED"
+                    vis = "BLOCKED"
                 else:
                     st = "AVAILABLE"
-                b_info = bookings_by_id.get(lock["booking_id"]) if lock else None
+                    vis = "AVAILABLE"
                 slots_detail.append({
                     "slot_id": sid,
                     "time": meta["time"],
                     "type": meta["type"],
                     "status": st,
+                    "visual_status": vis,
                     "booking_id": b_info["booking_id"] if b_info else None,
                     "customer_name": b_info["customer_name"] if b_info else None,
+                    "booking_source": b_info.get("booking_source") if b_info else None,
+                    "settlement_status": b_info.get("settlement_status") if b_info else None,
+                    "payment_option": b_info.get("payment_option") if b_info else None,
+                    "remaining_balance": b_info.get("remaining_balance") if b_info else None,
                 })
             day_item["slots"] = slots_detail
+        if v == "daily":
+            day_item["cancelled_bookings"] = [
+                bookings_by_id[b["booking_id"]]
+                for b in bookings_docs
+                if b.get("booking_date") == ds and (b.get("booking_status") or "").upper() == "CANCELLED"
+            ]
         days_out.append(day_item)
 
     return {"view": v, "reference_date": ref_str, "days": days_out}
@@ -974,10 +1594,11 @@ async def admin_list_customers(
     await require_roles(request, "OWNER", "ADMIN")
     db = get_db()
 
-    confirmed = await db.bookings.find(
-        {"booking_status": "CONFIRMED", "payment_status": "PAID"},
+    confirmed_raw = await db.bookings.find(
+        {"booking_status": "CONFIRMED"},
         {"_id": 0},
     ).sort("booking_date", -1).to_list(5000)
+    confirmed = [b for b in confirmed_raw if _is_operational_booking(b)]
 
     by_phone: Dict[str, Dict[str, Any]] = {}
     for b in confirmed:
@@ -1217,7 +1838,7 @@ async def admin_staff_activity(request: Request):
     user = await require_roles(request, "OWNER", "ADMIN", "STAFF")
     db = get_db()
 
-    tx_query: Dict[str, Any] = {"payment_type": "VENUE_BALANCE"}
+    tx_query: Dict[str, Any] = {"payment_type": {"$in": ["VENUE_BALANCE", "MANUAL_COLLECTION"]}}
     if user["role"] == "STAFF":
         tx_query["collected_by_user_id"] = user["user_id"]
 

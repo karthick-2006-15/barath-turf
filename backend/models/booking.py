@@ -75,15 +75,28 @@ class Booking(BaseModel):
     last_collected_by_name: Optional[str] = ""
     last_collection_method: Optional[str] = ""
 
-    # Notification delivery tracking
-    notification_status: str = "PENDING"     # PENDING, SENDING, SENT, FAILED, NOT_CONFIGURED
+    # Manual receipt / notification state (automated Twilio dispatch removed)
+    notification_status: str = "DISABLED"
+    notification_delivery_status: str = "MANUAL_ONLY"
     notification_provider: Optional[str] = ""
     notification_message_id: Optional[str] = ""
+    twilio_message_sid: Optional[str] = ""
+    twilio_error_code: Optional[str] = ""
+    notification_retryable: bool = False
     notification_error: Optional[str] = ""
     notification_attempts: int = 0
     notification_sent_at: Optional[str] = ""
+    notification_delivered_at: Optional[str] = ""
     notification_message_preview: Optional[str] = ""
     whatsapp_sent: bool = False
+
+    # Source & manual booking attribution
+    booking_source: str = "ONLINE_RAZORPAY"  # ONLINE_RAZORPAY | ADMIN_MANUAL | WALK_IN | PHONE
+    payment_source: str = "ONLINE"           # ONLINE | MANUAL | VENUE
+    created_by_user_id: Optional[str] = ""
+    created_by_name: Optional[str] = ""
+    created_by_role: Optional[str] = ""
+    manual_notes: Optional[str] = ""
 
     # Legacy / admin metadata
     utr_number: Optional[str] = ""
