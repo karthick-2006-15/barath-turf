@@ -81,7 +81,7 @@ export default function Footer() {
               WhatsApp
             </a>
             <a
-              href="https://maps.app.goo.gl/Pabn33HEnphjYc5U6"
+              href="https://maps.app.goo.gl/XNDL1EtN2WNawEwu5"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex min-h-[36px] items-center hover:text-[#9EFF00] transition-colors"

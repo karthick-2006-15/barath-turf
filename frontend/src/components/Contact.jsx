@@ -105,7 +105,7 @@ export default function Contact() {
               </a>
 
               <a
-                href="https://maps.app.goo.gl/Pabn33HEnphjYc5U6"
+                href="https://maps.app.goo.gl/XNDL1EtN2WNawEwu5"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="group flex min-h-[56px] items-center justify-between gap-4 rounded-xl border border-white/10 bg-[#0a0a0a] px-4 py-3 transition-colors hover:border-[#9EFF00]/60"

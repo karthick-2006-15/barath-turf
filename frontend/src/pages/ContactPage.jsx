@@ -11,8 +11,15 @@ import {
 } from 'lucide-react';
 import SiteLayout from '../components/layout/SiteLayout';
 import { API } from '../lib/api';
+import {
+  APEX_ADDRESS_SHORT,
+  getTurfDirectionsUrl,
+  getTurfMapEmbedUrl,
+} from '../lib/venue';
 
 export default function ContactPage() {
+  const directionsUrl = getTurfDirectionsUrl();
+  const embedUrl = getTurfMapEmbedUrl();
   const [form, setForm] = useState({ name: '', phone: '', subject: '', message: '' });
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -130,26 +137,60 @@ export default function ContactPage() {
 
               {/* Google Maps card */}
               <div className="overflow-hidden rounded-2xl border border-white/15 bg-[#080808]">
-                <iframe
-                  title="Apex Sports Arena Guduvancheri Map"
-                  src="https://www.google.com/maps?q=Maragatham+Street,Guduvancheri,Maraimalai+Nagar,Tamil+Nadu+603202&output=embed"
-                  loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
-                  className="h-44 w-full border-0 grayscale contrast-125 invert-[0.92]"
-                />
-                <div className="flex items-center justify-between gap-3 border-t border-white/10 px-4 py-2.5 text-xs">
-                  <span className="text-white/70">
-                    Maragatham Street, Guduvancheri, Maraimalai Nagar, TN 603202
-                  </span>
+                {embedUrl ? (
+                  <iframe
+                    title="Apex Sports Arena Guduvancheri Map"
+                    src={embedUrl}
+                    loading="lazy"
+                    referrerPolicy="no-referrer-when-downgrade"
+                    className="h-48 sm:h-52 w-full border-0 grayscale contrast-125 invert-[0.92]"
+                  />
+                ) : (
                   <a
-                    href="https://maps.app.goo.gl/Pabn33HEnphjYc5U6"
+                    href={directionsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Open Apex Sports Arena in Google Maps"
+                    data-testid="contact-map-preview"
+                    className="group relative flex h-44 sm:h-48 w-full flex-col items-center justify-center overflow-hidden bg-[#060806] px-4 text-center"
+                  >
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 opacity-[0.14]"
+                      style={{
+                        backgroundImage:
+                          'linear-gradient(#9EFF00 1px, transparent 1px), linear-gradient(90deg, #9EFF00 1px, transparent 1px)',
+                        backgroundSize: '36px 36px',
+                      }}
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,rgba(158,255,0,0.18),transparent_65%)]"
+                    />
+                    <div className="relative z-10 flex flex-col items-center gap-2">
+                      <span className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#9EFF00]/60 bg-[#9EFF00]/15 text-[#9EFF00] shadow-[0_0_24px_rgba(158,255,0,0.22)] transition-transform group-hover:scale-105">
+                        <MapPin size={20} aria-hidden="true" />
+                      </span>
+                      <div className="font-display text-xs sm:text-sm font-bold uppercase tracking-[0.16em] text-white">
+                        Apex Sports Arena
+                      </div>
+                      <div className="max-w-xs text-[11px] text-white/65 leading-snug">
+                        Tap to open verified Google Maps pin &amp; turn-by-turn directions
+                      </div>
+                    </div>
+                  </a>
+                )}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-white/10 px-4 py-3 text-xs">
+                  <span className="text-white/75">{APEX_ADDRESS_SHORT}</span>
+                  <a
+                    href={directionsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     data-testid="contact-directions-link"
-                    className="inline-flex min-h-[36px] items-center gap-1.5 font-display text-[10px] uppercase tracking-[0.14em] text-[#9EFF00] hover:underline"
+                    className="inline-flex min-h-[44px] w-full sm:w-auto shrink-0 whitespace-nowrap items-center justify-center gap-2 rounded-full border border-[#9EFF00]/60 bg-[#9EFF00]/10 px-4 py-2 font-display text-[11px] font-bold uppercase tracking-[0.14em] text-[#9EFF00] transition-colors hover:bg-[#9EFF00] hover:text-black"
                   >
                     <span>Get Directions</span>
-                    <ExternalLink size={12} aria-hidden="true" />
+                    <ExternalLink size={13} aria-hidden="true" />
                   </a>
                 </div>
               </div>

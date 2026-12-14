@@ -660,7 +660,7 @@ export default function BookingConfirmation() {
                 <span>WhatsApp Support</span>
               </a>
               <a
-                href="https://maps.app.goo.gl/Pabn33HEnphjYc5U6"
+                href="https://maps.app.goo.gl/XNDL1EtN2WNawEwu5"
                 target="_blank"
                 rel="noopener noreferrer"
                 data-testid="confirmation-directions-link"
