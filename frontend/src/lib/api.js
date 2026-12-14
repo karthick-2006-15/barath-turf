@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const PRODUCTION_BACKEND_URL = 'https://api-barath-turf.flarelax.space';
+const PRODUCTION_BACKEND_URL = 'https://api.apexsportarena.online';
 const LOCAL_DEV_BACKEND_URL = 'http://localhost:8001';
 const PLACEHOLDER_HOST_PATTERN = /your-backend-service\.flarelax\.app|example\.com/i;
 

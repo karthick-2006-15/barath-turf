@@ -18,6 +18,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { API } from '@/lib/api';
+import { useAdminOperationLock } from '@/hooks/useAdminPwa';
 import { formatINR } from './AdminLayout';
 
 function todayIST() {
@@ -63,6 +64,7 @@ export default function CreateManualBookingModal({ defaultDate, onClose, onCreat
   const [confirmStep, setConfirmStep] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  useAdminOperationLock(submitting);
   const [receipt, setReceipt] = useState(null);
 
   const idempotencyKey = useMemo(

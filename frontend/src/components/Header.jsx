@@ -194,7 +194,7 @@ export default function Header() {
                   <span>+91 93619 32501</span>
                 </a>
                 <span className="font-display text-[10px] uppercase tracking-[0.22em] text-white/45">
-                  Chennai · Open 24/7
+                  Guduvancheri · Open 24/7
                 </span>
               </div>
             </div>

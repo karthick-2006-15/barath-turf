@@ -1,17 +1,17 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
-import { CalendarDays, Lock, Unlock, RefreshCw, AlertCircle, PlusCircle } from 'lucide-react';
+import { CalendarDays, Lock, Unlock, RefreshCw, AlertCircle, PlusCircle, X, CheckSquare, Square } from 'lucide-react';
 import AdminLayout, { formatINR } from '@/components/admin/AdminLayout';
 import BookingDetailsDrawer from '@/components/admin/BookingDetailsDrawer';
 import CreateManualBookingModal from '@/components/admin/CreateManualBookingModal';
 import { API } from '@/lib/api';
 
 function todayIST() {
-  const now = new Date();
-  const ist = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
-  const y = ist.getFullYear();
-  const m = String(ist.getMonth() + 1).padStart(2, '0');
-  const d = String(ist.getDate()).padStart(2, '0');
+  const istMs = Date.now() + 330 * 60 * 1000;
+  const ist = new Date(istMs);
+  const y = ist.getUTCFullYear();
+  const m = String(ist.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(ist.getUTCDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
 }
 
@@ -43,6 +43,8 @@ export default function AdminCalendarPage() {
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
   const [selectedToBlock, setSelectedToBlock] = useState([]);
+  const [selectedToUnblock, setSelectedToUnblock] = useState([]);
+  const [blockedActionSlot, setBlockedActionSlot] = useState(null);
   const [blockReason, setBlockReason] = useState('Maintenance / Private Event');
   const [detailBookingId, setDetailBookingId] = useState(null);
   const [manualOpen, setManualOpen] = useState(false);
@@ -55,10 +57,19 @@ export default function AdminCalendarPage() {
     const status = err?.response?.status;
     const detail = err?.response?.data?.detail;
     if (status === 401) return 'Session expired. Please log in again.';
+    if (status === 403) return detail || 'Only Owner or Admin can modify blocked slots.';
     if (status === 404) return detail || 'No maintenance blocks exist for this date.';
     if (status === 409) return detail || 'Cannot unblock a slot containing a confirmed booking.';
     return detail || fallback;
   };
+
+  useEffect(() => {
+    setSelectedToBlock([]);
+    setSelectedToUnblock([]);
+    setBlockedActionSlot(null);
+    setClearConfirm(null);
+    setUnblockConfirm(null);
+  }, [date, view]);
 
   const fetchCalendar = useCallback(async () => {
     setLoading(true);
@@ -81,7 +92,14 @@ export default function AdminCalendarPage() {
   }, [fetchCalendar]);
 
   const toggleBlockSlotSelection = (slotId) => {
+    setBlockedActionSlot(null);
     setSelectedToBlock((prev) =>
+      prev.includes(slotId) ? prev.filter((id) => id !== slotId) : [...prev, slotId]
+    );
+  };
+
+  const toggleUnblockSlotSelection = (slotId) => {
+    setSelectedToUnblock((prev) =>
       prev.includes(slotId) ? prev.filter((id) => id !== slotId) : [...prev, slotId]
     );
   };
@@ -97,7 +115,7 @@ export default function AdminCalendarPage() {
         {
           date,
           slot_ids: selectedToBlock,
-          reason: blockReason.trim() || 'Blocked by admin',
+          reason: blockReason.trim() || 'Maintenance / Private Event',
         },
         { withCredentials: true }
       );
@@ -155,6 +173,8 @@ export default function AdminCalendarPage() {
           `Successfully removed ${removedCount} blocked ${removedCount === 1 ? 'slot' : 'slots'}.`
       );
       setClearConfirm(null);
+      setBlockedActionSlot(null);
+      setSelectedToUnblock([]);
       await fetchCalendar();
     } catch (err) {
       setClearConfirm(null);
@@ -164,18 +184,36 @@ export default function AdminCalendarPage() {
     }
   };
 
-  const handleConfirmSingleUnblock = async () => {
+  const handleConfirmUnblock = async () => {
     if (!unblockConfirm) return;
     setError('');
     setMsg('');
     setActionLoading(true);
     try {
-      const res = await axios.delete(
-        `${API}/blocked-slots/${unblockConfirm.date}/slots/${unblockConfirm.slot.slot_id}`,
-        { withCredentials: true }
-      );
-      setMsg(res.data?.message || 'Successfully removed 1 blocked slot.');
+      if (unblockConfirm.mode === 'multi') {
+        const slotIds = unblockConfirm.slots.map((s) => s.slot_id);
+        const res = await axios.post(
+          `${API}/blocked-slots/${unblockConfirm.date}/unblock`,
+          { slot_ids: slotIds },
+          { withCredentials: true }
+        );
+        const removed = res.data?.removed_count ?? slotIds.length;
+        setMsg(
+          res.data?.message ||
+            `Successfully removed ${removed} blocked ${removed === 1 ? 'slot' : 'slots'}.`
+        );
+        setSelectedToUnblock([]);
+      } else {
+        const targetSlot = unblockConfirm.slots[0];
+        const res = await axios.delete(
+          `${API}/blocked-slots/${unblockConfirm.date}/slots/${targetSlot.slot_id}`,
+          { withCredentials: true }
+        );
+        setMsg(res.data?.message || 'Successfully removed 1 blocked slot.');
+        setSelectedToUnblock((prev) => prev.filter((id) => id !== targetSlot.slot_id));
+      }
       setUnblockConfirm(null);
+      setBlockedActionSlot(null);
       await fetchCalendar();
     } catch (err) {
       setUnblockConfirm(null);
@@ -222,11 +260,13 @@ export default function AdminCalendarPage() {
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
+            data-testid="calendar-date-input"
             className="min-h-[38px] rounded-xl border border-white/15 bg-[#0a0a0a] px-3 text-xs text-white"
           />
           <button
             type="button"
             onClick={fetchCalendar}
+            data-testid="calendar-refresh-btn"
             className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 text-xs text-white"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -234,7 +274,16 @@ export default function AdminCalendarPage() {
         </div>
       )}
     >
-      {({ role, isOnline }) => (
+      {({ role, isOnline }) => {
+        const isAdminOrOwner = ['OWNER', 'ADMIN'].includes(role);
+        const blockedSlotsInDay = (dailyDay?.slots || []).filter(
+          (s) => !s.booking_id && (s.status === 'BLOCKED' || s.visual_status === 'BLOCKED')
+        );
+        const selectedUnblockSlots = blockedSlotsInDay.filter((s) =>
+          selectedToUnblock.includes(s.slot_id)
+        );
+
+        return (
         <div className="space-y-5">
           {/* Legend */}
           <div className="flex flex-wrap items-center gap-2 text-[11px]">
@@ -262,12 +311,12 @@ export default function AdminCalendarPage() {
           </div>
 
           {msg && (
-            <div className="rounded-xl border border-[#9EFF00]/30 bg-[#9EFF00]/10 px-4 py-2.5 text-xs text-[#9EFF00]">
+            <div data-testid="calendar-status-msg" className="rounded-xl border border-[#9EFF00]/30 bg-[#9EFF00]/10 px-4 py-2.5 text-xs text-[#9EFF00]">
               {msg}
             </div>
           )}
           {error && (
-            <div className="flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-xs text-red-300">
+            <div data-testid="calendar-error-msg" className="flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-xs text-red-300">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{error}</span>
             </div>
@@ -275,15 +324,15 @@ export default function AdminCalendarPage() {
 
           {view === 'daily' && dailyDay && (
             <div className="space-y-4">
-              {['OWNER', 'ADMIN'].includes(role) && (
-                <div className="rounded-2xl border border-white/10 bg-[#0a0a0a] p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+              {isAdminOrOwner && (
+                <div className="rounded-2xl border border-white/10 bg-[#0a0a0a] p-4 flex flex-col lg:flex-row lg:items-center gap-3 justify-between">
                   <div className="flex-1">
                     <div className="text-xs font-bold text-white flex items-center gap-1.5">
                       <Lock className="w-3.5 h-3.5 text-[#9EFF00]" />
-                      Block Slots on {date}
+                      Slot Blocking Controls on {date}
                     </div>
                     <p className="text-[11px] text-white/50 mt-0.5">
-                      Click available slots below ({selectedToBlock.length} selected) to block for maintenance or private events.
+                      Click available slots to block ({selectedToBlock.length} selected), or click any blocked slot to inspect and unblock.
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -296,17 +345,36 @@ export default function AdminCalendarPage() {
                     />
                     <button
                       type="button"
-                      disabled={!selectedToBlock.length || !isOnline}
+                      disabled={!selectedToBlock.length || !isOnline || actionLoading}
                       onClick={handleBlockSelected}
                       data-testid="block-selected-slots-btn"
                       className="min-h-[38px] rounded-xl bg-red-500 text-white px-3.5 text-xs font-bold disabled:opacity-40"
                     >
                       Block ({selectedToBlock.length})
                     </button>
+                    {selectedUnblockSlots.length > 0 && (
+                      <button
+                        type="button"
+                        disabled={!isOnline || actionLoading}
+                        onClick={() =>
+                          setUnblockConfirm({
+                            date,
+                            mode: 'multi',
+                            slots: selectedUnblockSlots,
+                          })
+                        }
+                        data-testid="unblock-selected-slots-btn"
+                        className="min-h-[38px] inline-flex items-center gap-1 rounded-xl bg-[#9EFF00] text-black px-3.5 text-xs font-bold hover:brightness-110 disabled:opacity-40"
+                      >
+                        <Unlock className="w-3.5 h-3.5" />
+                        Unblock Selected ({selectedUnblockSlots.length})
+                      </button>
+                    )}
                     <button
                       type="button"
                       disabled={!isOnline || clearing || actionLoading}
                       onClick={handleRequestClearDay}
+                      data-testid="clear-day-blocks-btn"
                       className="min-h-[38px] inline-flex items-center gap-1 rounded-xl border border-white/15 px-3 text-xs text-white/80 hover:border-[#9EFF00] disabled:opacity-40"
                     >
                       <Unlock className="w-3.5 h-3.5" />
@@ -316,65 +384,185 @@ export default function AdminCalendarPage() {
                 </div>
               )}
 
+              {isAdminOrOwner && blockedActionSlot && (
+                <div
+                  data-testid="blocked-slot-action-panel"
+                  className="rounded-2xl border border-red-500/35 bg-[#121215] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg"
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-red-300">
+                      <Lock className="w-3.5 h-3.5" />
+                      Blocked Slot Details
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-1 text-xs">
+                      <div>
+                        <span className="text-white/50">Slot Date: </span>
+                        <strong className="text-white" data-testid="blocked-panel-date">
+                          {blockedActionSlot.date}
+                        </strong>
+                      </div>
+                      <div>
+                        <span className="text-white/50">Time: </span>
+                        <strong className="text-[#9EFF00]" data-testid="blocked-panel-time">
+                          {blockedActionSlot.slot.time}
+                        </strong>
+                      </div>
+                      <div>
+                        <span className="text-white/50">Block Reason: </span>
+                        <strong className="text-white" data-testid="blocked-panel-reason">
+                          {blockedActionSlot.slot.block_reason ||
+                            dailyDay.block_reason ||
+                            'Maintenance / Private Event'}
+                        </strong>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      disabled={actionLoading}
+                      onClick={() => toggleUnblockSlotSelection(blockedActionSlot.slot.slot_id)}
+                      data-testid="blocked-panel-multiselect-btn"
+                      className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl border border-white/15 px-3 text-xs font-semibold text-white/85 hover:border-[#9EFF00]"
+                    >
+                      {selectedToUnblock.includes(blockedActionSlot.slot.slot_id) ? (
+                        <CheckSquare className="w-3.5 h-3.5 text-[#9EFF00]" />
+                      ) : (
+                        <Square className="w-3.5 h-3.5 text-white/50" />
+                      )}
+                      {selectedToUnblock.includes(blockedActionSlot.slot.slot_id)
+                        ? 'Selected'
+                        : 'Select Multiple'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!isOnline || actionLoading}
+                      onClick={() =>
+                        setUnblockConfirm({
+                          date: blockedActionSlot.date,
+                          mode: 'single',
+                          slots: [blockedActionSlot.slot],
+                        })
+                      }
+                      data-testid="panel-unblock-slot-btn"
+                      className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl bg-[#9EFF00] px-4 text-xs font-black uppercase tracking-wider text-black hover:brightness-110 disabled:opacity-45"
+                    >
+                      <Unlock className="w-3.5 h-3.5" />
+                      UNBLOCK SLOT
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setBlockedActionSlot(null)}
+                      aria-label="Close slot action panel"
+                      className="min-h-[38px] w-[38px] inline-flex items-center justify-center rounded-xl border border-white/15 text-white/60 hover:text-white"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              )}
+
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5">
                 {dailyDay.slots.map((slot) => {
-                  const selected = selectedToBlock.includes(slot.slot_id);
-                  const isAdminOrOwner = ['OWNER', 'ADMIN'].includes(role);
+                  const selectedBlock = selectedToBlock.includes(slot.slot_id);
+                  const selectedUnblock = selectedToUnblock.includes(slot.slot_id);
                   const canSelectForBlock = isAdminOrOwner && slot.status === 'AVAILABLE';
                   const hasBooking = Boolean(slot.booking_id);
                   const visKey = slot.visual_status || slot.status;
                   const canUnblockSlot =
                     isAdminOrOwner && !hasBooking && (slot.status === 'BLOCKED' || visKey === 'BLOCKED');
-                  const isInteractive = canSelectForBlock || hasBooking || canUnblockSlot;
+                  const isTempReservedNoId = !hasBooking && slot.status === 'TEMPORARILY_RESERVED';
+                  const isActiveBlocked =
+                    blockedActionSlot?.slot?.slot_id === slot.slot_id && blockedActionSlot?.date === date;
+                  const isInteractive =
+                    canSelectForBlock || hasBooking || canUnblockSlot || isTempReservedNoId;
+
                   return (
-                    <button
+                    <div
                       key={slot.slot_id}
-                      type="button"
-                      disabled={!isInteractive}
-                      onClick={() => {
-                        if (hasBooking) {
-                          setDetailBookingId(slot.booking_id);
-                        } else if (canUnblockSlot) {
-                          setUnblockConfirm({ date, slot });
-                        } else if (canSelectForBlock) {
-                          toggleBlockSlotSelection(slot.slot_id);
-                        }
-                      }}
-                      className={`text-left rounded-xl border p-3 transition-all ${
-                        selected
+                      data-testid={`calendar-slot-${slot.slot_id}`}
+                      data-slot-status={slot.status}
+                      className={`relative rounded-xl border p-3 transition-all ${
+                        selectedBlock
                           ? 'border-[#9EFF00] bg-[#9EFF00]/15 ring-1 ring-[#9EFF00]'
+                          : selectedUnblock || isActiveBlocked
+                          ? 'border-[#9EFF00] bg-red-500/20 ring-1 ring-[#9EFF00]'
                           : STATUS_STYLES[visKey] || STATUS_STYLES[slot.status] || STATUS_STYLES.AVAILABLE
-                      } ${!isInteractive ? 'cursor-default' : 'cursor-pointer hover:brightness-110'}`}
+                      }`}
                     >
-                      <div className="text-xs font-bold text-white">{slot.time}</div>
-                      <div className="text-[10px] uppercase tracking-wider mt-1 font-semibold">
-                        {selected ? 'WILL BLOCK' : VISUAL_LABELS[visKey] || slot.status.replace('_', ' ')}
-                      </div>
                       {canUnblockSlot && (
-                        <div className="text-[10px] text-red-200/80 mt-1 font-medium">
-                          Tap to unblock
+                        <button
+                          type="button"
+                          aria-label={`Select blocked slot ${slot.time}`}
+                          data-testid={`select-unblock-${slot.slot_id}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleUnblockSlotSelection(slot.slot_id);
+                          }}
+                          className="absolute top-2.5 right-2.5 rounded p-0.5 text-white/75 hover:text-[#9EFF00]"
+                        >
+                          {selectedUnblock ? (
+                            <CheckSquare className="w-4 h-4 text-[#9EFF00]" />
+                          ) : (
+                            <Square className="w-4 h-4 text-white/45" />
+                          )}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={!isInteractive}
+                        onClick={() => {
+                          setError('');
+                          if (hasBooking) {
+                            setDetailBookingId(slot.booking_id);
+                          } else if (isTempReservedNoId) {
+                            setError(
+                              `${slot.time} is temporarily reserved by an active customer checkout and cannot be unblocked.`
+                            );
+                          } else if (canUnblockSlot) {
+                            setBlockedActionSlot({ date, slot });
+                          } else if (canSelectForBlock) {
+                            toggleBlockSlotSelection(slot.slot_id);
+                          }
+                        }}
+                        className={`w-full text-left ${
+                          canUnblockSlot ? 'pr-6' : ''
+                        } ${!isInteractive ? 'cursor-default' : 'cursor-pointer hover:brightness-110'}`}
+                      >
+                        <div className="text-xs font-bold text-white">{slot.time}</div>
+                        <div className="text-[10px] uppercase tracking-wider mt-1 font-semibold">
+                          {selectedBlock
+                            ? 'WILL BLOCK'
+                            : selectedUnblock
+                            ? 'WILL UNBLOCK'
+                            : VISUAL_LABELS[visKey] || slot.status.replace('_', ' ')}
                         </div>
-                      )}
-                      {slot.booking_source && (
-                        <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-black/50 text-[9px] font-bold uppercase text-white/80">
-                          {slot.booking_source === 'WALK_IN'
-                            ? 'Walk-In'
-                            : slot.booking_source === 'PHONE'
-                            ? 'Phone'
-                            : slot.booking_source === 'ADMIN_MANUAL'
-                            ? 'Manual'
-                            : 'Razorpay'}
-                        </span>
-                      )}
-                      {slot.customer_name && (
-                        <div className="text-[11px] text-white/85 truncate mt-1">
-                          {slot.customer_name}
-                        </div>
-                      )}
-                      {slot.booking_id && (
-                        <div className="text-[10px] text-white/50 truncate">{slot.booking_id}</div>
-                      )}
-                    </button>
+                        {canUnblockSlot && (
+                          <div className="text-[10px] text-red-200/85 mt-1 font-medium truncate">
+                            {slot.block_reason || dailyDay.block_reason || 'Click to unblock'}
+                          </div>
+                        )}
+                        {slot.booking_source && (
+                          <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-black/50 text-[9px] font-bold uppercase text-white/80">
+                            {slot.booking_source === 'WALK_IN'
+                              ? 'Walk-In'
+                              : slot.booking_source === 'PHONE'
+                              ? 'Phone'
+                              : slot.booking_source === 'ADMIN_MANUAL'
+                              ? 'Manual'
+                              : 'Razorpay'}
+                          </span>
+                        )}
+                        {slot.customer_name && (
+                          <div className="text-[11px] text-white/85 truncate mt-1">
+                            {slot.customer_name}
+                          </div>
+                        )}
+                        {slot.booking_id && (
+                          <div className="text-[10px] text-white/50 truncate">{slot.booking_id}</div>
+                        )}
+                      </button>
+                    </div>
                   );
                 })}
               </div>
@@ -384,6 +572,7 @@ export default function AdminCalendarPage() {
                   role="dialog"
                   aria-modal="true"
                   aria-labelledby="clear-blocks-title"
+                  data-testid="clear-blocks-modal"
                   className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
                 >
                   <div className="w-full max-w-md rounded-2xl border border-white/15 bg-[#121214] p-5 shadow-2xl space-y-4">
@@ -417,6 +606,7 @@ export default function AdminCalendarPage() {
                         type="button"
                         disabled={actionLoading}
                         onClick={handleConfirmClearDay}
+                        data-testid="confirm-clear-blocks-btn"
                         className="min-h-[40px] rounded-xl bg-[#9EFF00] px-4 text-xs font-bold text-black hover:brightness-110 disabled:opacity-50"
                       >
                         {actionLoading
@@ -434,20 +624,55 @@ export default function AdminCalendarPage() {
                 <div
                   role="dialog"
                   aria-modal="true"
-                  aria-labelledby="unblock-single-title"
+                  aria-labelledby="unblock-slot-confirm-title"
+                  data-testid="unblock-confirm-modal"
                   className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
                 >
                   <div className="w-full max-w-md rounded-2xl border border-white/15 bg-[#121214] p-5 shadow-2xl space-y-4">
-                    <h3 id="unblock-single-title" className="text-base font-bold text-white">
-                      Unblock Slot
+                    <h3 id="unblock-slot-confirm-title" className="text-base font-bold text-white">
+                      {unblockConfirm.mode === 'multi'
+                        ? `Confirm Unblock ${unblockConfirm.slots.length} Slots`
+                        : 'Confirm Unblock Slot'}
                     </h3>
-                    <p className="text-sm text-white/80">
-                      Remove maintenance block for{' '}
-                      <strong className="text-[#9EFF00]">{unblockConfirm.slot.time}</strong> on{' '}
-                      <strong className="text-white">{unblockConfirm.date}</strong>?
-                    </p>
+                    <div className="rounded-xl border border-white/10 bg-black/60 p-3 space-y-1.5 text-xs">
+                      <div>
+                        <span className="text-white/50">Slot Date: </span>
+                        <strong className="text-white">{unblockConfirm.date}</strong>
+                      </div>
+                      {unblockConfirm.slots.length === 1 ? (
+                        <>
+                          <div>
+                            <span className="text-white/50">Time: </span>
+                            <strong className="text-[#9EFF00]">{unblockConfirm.slots[0].time}</strong>
+                          </div>
+                          <div>
+                            <span className="text-white/50">Block Reason: </span>
+                            <strong className="text-white">
+                              {unblockConfirm.slots[0].block_reason ||
+                                dailyDay.block_reason ||
+                                'Maintenance / Private Event'}
+                            </strong>
+                          </div>
+                        </>
+                      ) : (
+                        <div>
+                          <span className="text-white/50">Selected Times: </span>
+                          <ul className="mt-1 space-y-1 text-[#9EFF00] font-semibold">
+                            {unblockConfirm.slots.map((s) => (
+                              <li key={s.slot_id}>
+                                {s.time} —{' '}
+                                <span className="text-white/70 font-normal">
+                                  {s.block_reason || dailyDay.block_reason || 'Maintenance / Private Event'}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
                     <p className="text-xs text-white/60">
-                      This slot will immediately become available for customer and manual bookings.
+                      Unblocking will immediately mark{' '}
+                      {unblockConfirm.slots.length === 1 ? 'this slot' : 'these slots'} as AVAILABLE for customer and manual bookings.
                     </p>
                     <div className="flex items-center justify-end gap-2 pt-2">
                       <button
@@ -461,10 +686,15 @@ export default function AdminCalendarPage() {
                       <button
                         type="button"
                         disabled={actionLoading}
-                        onClick={handleConfirmSingleUnblock}
-                        className="min-h-[40px] rounded-xl bg-[#9EFF00] px-4 text-xs font-bold text-black hover:brightness-110 disabled:opacity-50"
+                        onClick={handleConfirmUnblock}
+                        data-testid="confirm-unblock-btn"
+                        className="min-h-[40px] rounded-xl bg-[#9EFF00] px-4 text-xs font-bold uppercase tracking-wider text-black hover:brightness-110 disabled:opacity-50"
                       >
-                        {actionLoading ? 'Unblocking...' : 'Unblock Slot'}
+                        {actionLoading
+                          ? 'Unblocking...'
+                          : unblockConfirm.mode === 'multi'
+                          ? `Confirm Unblock (${unblockConfirm.slots.length})`
+                          : 'Confirm Unblock'}
                       </button>
                     </div>
                   </div>
@@ -534,7 +764,8 @@ export default function AdminCalendarPage() {
             </div>
           )}
         </div>
-      )}
+        );
+      }}
       {detailBookingId && (
         <BookingDetailsDrawer
           bookingId={detailBookingId}

@@ -101,7 +101,9 @@ async def get_availability(date: str):
     legacy_slot_ids = [s["slot_id"] for b in legacy_bookings for s in b.get("slots", [])]
 
     blocked = await db.blocked_slots.find_one({"date": date}, {"_id": 0, "slot_ids": 1})
-    blocked_slot_ids = sorted(set(blocked["slot_ids"])) if blocked else []
+    blocked_slot_ids = sorted(
+        {int(sid) for sid in ((blocked or {}).get("slot_ids") or []) if str(sid).isdigit()}
+    )
 
     booked_slot_ids = sorted(set(confirmed_lock_ids + legacy_slot_ids))
     unavailable_slots = sorted(set(locked_slot_ids + legacy_slot_ids + blocked_slot_ids))

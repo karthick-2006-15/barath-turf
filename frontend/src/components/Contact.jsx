@@ -104,17 +104,25 @@ export default function Contact() {
                 <span className="text-xs text-white/40 group-hover:text-[#9EFF00]">→</span>
               </a>
 
-              <div className="flex min-h-[56px] items-center gap-3 rounded-xl border border-white/10 bg-[#0a0a0a] px-4 py-3">
-                <MapPin size={18} className="text-[#9EFF00] shrink-0" aria-hidden="true" />
-                <div>
-                  <div className="font-display text-[10px] uppercase tracking-[0.25em] text-white/45">
-                    Location
-                  </div>
-                  <div className="font-display text-sm sm:text-base font-bold text-white">
-                    Chennai, Tamil Nadu · Open 24/7
+              <a
+                href="https://maps.app.goo.gl/Pabn33HEnphjYc5U6"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group flex min-h-[56px] items-center justify-between gap-4 rounded-xl border border-white/10 bg-[#0a0a0a] px-4 py-3 transition-colors hover:border-[#9EFF00]/60"
+              >
+                <div className="flex items-center gap-3">
+                  <MapPin size={18} className="text-[#9EFF00] shrink-0" aria-hidden="true" />
+                  <div>
+                    <div className="font-display text-[10px] uppercase tracking-[0.25em] text-white/45">
+                      Location
+                    </div>
+                    <div className="font-display text-sm sm:text-base font-bold text-white group-hover:text-[#9EFF00] transition-colors">
+                      Maragatham Street, Guduvancheri, Maraimalai Nagar, TN 603202 · Open 24/7
+                    </div>
                   </div>
                 </div>
-              </div>
+                <span className="text-xs text-white/40 group-hover:text-[#9EFF00]">Map →</span>
+              </a>
             </div>
           </div>
 

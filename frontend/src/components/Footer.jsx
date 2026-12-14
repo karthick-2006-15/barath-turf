@@ -58,13 +58,13 @@ export default function Footer() {
             <ul className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 gap-1.5 text-xs sm:text-sm text-white/75">
               <li>⚽ 5v5 &amp; 7v7 Football Turfs · 🏏 Cricket Nets</li>
               <li>💡 1,200-lux Floodlights · 🚿 Showers &amp; Lockers</li>
-              <li>🚗 Free Parking · 24/7 CCTV · Chennai</li>
+              <li>🚗 Free Parking · 24/7 CCTV · Guduvancheri, Maraimalai Nagar 603202</li>
             </ul>
           </div>
         </div>
 
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-t border-white/10 pt-4 text-xs text-white/50 font-display">
-          <div>© {year} Apex Sports Arena · Chennai, IN.</div>
+          <div>© {year} Apex Sports Arena · Guduvancheri, TN 603202.</div>
           <div className="flex flex-wrap items-center gap-4 uppercase tracking-[0.16em]">
             <a
               href="tel:+919361932501"
@@ -79,6 +79,14 @@ export default function Footer() {
               className="inline-flex min-h-[36px] items-center hover:text-[#9EFF00] transition-colors"
             >
               WhatsApp
+            </a>
+            <a
+              href="https://maps.app.goo.gl/Pabn33HEnphjYc5U6"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[36px] items-center hover:text-[#9EFF00] transition-colors"
+            >
+              Directions
             </a>
           </div>
         </div>

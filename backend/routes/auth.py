@@ -1,4 +1,5 @@
 """Auth routes for Google OAuth, Staff email/password login, RBAC dependencies, and session management."""
+from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 import hashlib
 import hmac
@@ -6,7 +7,8 @@ import os
 from pathlib import Path
 import secrets
 import sys
-from typing import List, Optional
+import time
+from typing import Dict, List, Optional
 import uuid
 
 from fastapi import APIRouter, HTTPException, Header, Request, Response
@@ -294,16 +296,65 @@ async def bootstrap_initial_owner(
     }
 
 
+_LOGIN_WINDOW_SEC = 600
+_LOGIN_MAX_FAILURES = 8
+_failed_login_attempts: Dict[str, List[float]] = defaultdict(list)
+
+
+def _login_client_ip(request: Request) -> str:
+    fwd = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip()
+    if fwd:
+        return fwd
+    return request.client.host if request.client else "unknown"
+
+
+def _prune_attempts(key: str, now: float) -> List[float]:
+    cutoff = now - _LOGIN_WINDOW_SEC
+    recent = [ts for ts in _failed_login_attempts[key] if ts >= cutoff]
+    _failed_login_attempts[key] = recent
+    return recent
+
+
+def _check_login_rate_limit(ip: str, email: str) -> None:
+    now = time.monotonic()
+    for key in (f"ip:{ip}", f"acct:{ip}:{email}"):
+        if len(_prune_attempts(key, now)) >= _LOGIN_MAX_FAILURES:
+            raise HTTPException(
+                status_code=429,
+                detail="Too many failed sign-in attempts. Wait 10 minutes before trying again.",
+            )
+
+
+def _record_login_failure(ip: str, email: str) -> None:
+    now = time.monotonic()
+    for key in (f"ip:{ip}", f"acct:{ip}:{email}"):
+        attempts = _prune_attempts(key, now)
+        attempts.append(now)
+        _failed_login_attempts[key] = attempts
+
+
+def _clear_login_failures(ip: str, email: str) -> None:
+    _failed_login_attempts.pop(f"acct:{ip}:{email}", None)
+    _failed_login_attempts.pop(f"ip:{ip}", None)
+
+
 @router.post("/staff-login")
 async def staff_login(payload: StaffLoginRequest, request: Request, response: Response):
     """Email + password login for OWNER, ADMIN, and STAFF accounts."""
     db = get_db()
     email = (payload.email or "").strip().lower()
+    client_ip = _login_client_ip(request)
+    _check_login_rate_limit(client_ip, email)
+
     user = await db.admin_users.find_one({"email": email}, {"_id": 0})
     if not user or not verify_password(payload.password, user.get("password_hash", "")):
+        _record_login_failure(client_ip, email)
         raise HTTPException(status_code=401, detail="Invalid email or password")
     if user.get("is_active") is False:
+        _record_login_failure(client_ip, email)
         raise HTTPException(status_code=403, detail="Account is deactivated. Contact Owner.")
+
+    _clear_login_failures(client_ip, email)
 
     role = _resolve_role(user)
     if not role:

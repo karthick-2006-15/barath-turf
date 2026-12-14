@@ -60,7 +60,7 @@
   },
   "scripts": {
     "start": "craco start",
-    "build": "craco build",
+    "build": "craco build && node scripts/stamp-sw-version.js",
     "test": "craco test"
   },
   "browserslist": {

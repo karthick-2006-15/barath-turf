@@ -1503,8 +1503,26 @@ async def admin_calendar_view(
     blocked_docs = await db.blocked_slots.find({"date": {"$in": date_strs}}, {"_id": 0}).to_list(100)
     bookings_docs = await db.bookings.find({"booking_date": {"$in": date_strs}}, {"_id": 0}).to_list(3000)
 
-    blocked_by_date = {b["date"]: set(b.get("slot_ids", [])) for b in blocked_docs}
-    blocked_reason_by_date = {b["date"]: b.get("reason", "") for b in blocked_docs}
+    blocked_by_date: Dict[str, set] = {}
+    blocked_reason_by_date: Dict[str, str] = {}
+    blocked_slot_reasons_by_date: Dict[str, Dict[int, str]] = {}
+    for b in blocked_docs:
+        ds_key = b["date"]
+        fallback_reason = (b.get("reason") or "").strip() or "Maintenance / Private Event"
+        stored_reasons = b.get("slot_reasons") if isinstance(b.get("slot_reasons"), dict) else {}
+        norm_ids = set()
+        reason_map: Dict[int, str] = {}
+        for raw_sid in b.get("slot_ids", []):
+            try:
+                int_sid = int(raw_sid)
+            except (TypeError, ValueError):
+                continue
+            if int_sid in CANONICAL_SLOTS:
+                norm_ids.add(int_sid)
+                reason_map[int_sid] = (stored_reasons.get(str(int_sid)) or "").strip() or fallback_reason
+        blocked_by_date[ds_key] = norm_ids
+        blocked_reason_by_date[ds_key] = fallback_reason if norm_ids else ""
+        blocked_slot_reasons_by_date[ds_key] = reason_map
     locks_by_date: Dict[str, Dict[int, dict]] = {}
     for l in locks:
         locks_by_date.setdefault(l["booking_date"], {})[l["slot_id"]] = l
@@ -1568,6 +1586,7 @@ async def admin_calendar_view(
                     "settlement_status": b_info.get("settlement_status") if b_info else None,
                     "payment_option": b_info.get("payment_option") if b_info else None,
                     "remaining_balance": b_info.get("remaining_balance") if b_info else None,
+                    "block_reason": blocked_slot_reasons_by_date.get(ds, {}).get(sid) if st == "BLOCKED" else None,
                 })
             day_item["slots"] = slots_detail
         if v == "daily":
@@ -1889,7 +1908,7 @@ DEFAULT_SETTINGS = {
     "settings_id": "arena_config",
     "arena_name": "Apex Sports Arena",
     "contact_phone": "+91 93619 32501",
-    "address": "Chennai, Tamil Nadu",
+    "address": "Maragatham Street, Guduvancheri, Maraimalai Nagar, Tamil Nadu 603202",
     "operating_hours": "Open 24/7",
     "advance_percentage": 30,
     "reservation_minutes": 15,

@@ -112,8 +112,8 @@ export default function ContactPage() {
                   <div className="mt-1.5 font-display text-[9px] uppercase tracking-[0.2em] text-white/50">
                     Address
                   </div>
-                  <div className="mt-0.5 font-display text-sm font-bold text-white">
-                    Chennai, Tamil Nadu
+                  <div className="mt-0.5 font-display text-xs sm:text-sm font-bold text-white leading-snug">
+                    Maragatham Street, Guduvancheri, Maraimalai Nagar, Tamil Nadu 603202
                   </div>
                 </div>
 
@@ -131,21 +131,24 @@ export default function ContactPage() {
               {/* Google Maps card */}
               <div className="overflow-hidden rounded-2xl border border-white/15 bg-[#080808]">
                 <iframe
-                  title="Apex Sports Arena Chennai Map"
-                  src="https://www.google.com/maps?q=Chennai,Tamil+Nadu&output=embed"
+                  title="Apex Sports Arena Guduvancheri Map"
+                  src="https://www.google.com/maps?q=Maragatham+Street,Guduvancheri,Maraimalai+Nagar,Tamil+Nadu+603202&output=embed"
                   loading="lazy"
                   referrerPolicy="no-referrer-when-downgrade"
                   className="h-44 w-full border-0 grayscale contrast-125 invert-[0.92]"
                 />
                 <div className="flex items-center justify-between gap-3 border-t border-white/10 px-4 py-2.5 text-xs">
-                  <span className="text-white/70">Chennai, Tamil Nadu, India</span>
+                  <span className="text-white/70">
+                    Maragatham Street, Guduvancheri, Maraimalai Nagar, TN 603202
+                  </span>
                   <a
-                    href="https://maps.google.com/?q=Chennai,Tamil+Nadu"
+                    href="https://maps.app.goo.gl/Pabn33HEnphjYc5U6"
                     target="_blank"
                     rel="noopener noreferrer"
+                    data-testid="contact-directions-link"
                     className="inline-flex min-h-[36px] items-center gap-1.5 font-display text-[10px] uppercase tracking-[0.14em] text-[#9EFF00] hover:underline"
                   >
-                    <span>Google Maps</span>
+                    <span>Get Directions</span>
                     <ExternalLink size={12} aria-hidden="true" />
                   </a>
                 </div>

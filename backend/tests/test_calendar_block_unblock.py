@@ -427,3 +427,204 @@ def test_06_concurrent_booking_during_admin_unblock(env):
     r_unblock_booked = client.delete(f"/api/blocked-slots/{target_date}/slots/4", headers=headers)
     assert r_unblock_booked.status_code == 409
     assert r_unblock_booked.json()["detail"] == "Cannot unblock a slot containing a confirmed booking."
+
+
+def test_07_per_slot_reasons_and_batch_multi_slot_unblock(env):
+    """Per-slot block reasons are preserved/exposed in calendar and batch multi-slot unblock works atomically."""
+    client = env
+    owner_tok = _seed_session(client, "owner@apex.test", "OWNER")
+    headers = {"Authorization": f"Bearer {owner_tok}"}
+    target_date = _weekday_date(10)
+
+    # Seed confirmed booking on slot 4 first
+    r_book = client.post(
+        "/api/admin/manual-bookings",
+        headers=headers,
+        json={
+            "customer_name": "Match Player",
+            "customer_phone": "9876500010",
+            "booking_date": target_date,
+            "slot_ids": [4],
+            "booking_source": "WALK_IN",
+            "payment_method": "CASH",
+            "payment_amount": 900,
+            "idempotency_key": "batch_test_book_4",
+        },
+    )
+    assert r_book.status_code == 200
+
+    # Block slot 1 with one reason, then slots 2 & 3 with a different reason
+    assert client.post(
+        "/api/blocked-slots",
+        headers=headers,
+        json={"date": target_date, "slot_ids": [1], "reason": "Turf Cleaning"},
+    ).status_code == 200
+    assert client.post(
+        "/api/blocked-slots",
+        headers=headers,
+        json={"date": target_date, "slot_ids": [2, 3], "reason": "Private Event"},
+    ).status_code == 200
+
+    # Verify per-slot reasons on GET /blocked-slots/{date} and GET /admin/calendar
+    r_blk = client.get(f"/api/blocked-slots/{target_date}", headers=headers)
+    assert r_blk.status_code == 200
+    assert r_blk.json()["slot_reasons"] == {
+        "1": "Turf Cleaning",
+        "2": "Private Event",
+        "3": "Private Event",
+    }
+
+    r_cal = client.get(f"/api/admin/calendar?view=daily&date={target_date}", headers=headers)
+    assert r_cal.status_code == 200
+    slots_map = {s["slot_id"]: s for s in r_cal.json()["days"][0]["slots"]}
+    assert slots_map[1]["status"] == "BLOCKED"
+    assert slots_map[1]["block_reason"] == "Turf Cleaning"
+    assert slots_map[2]["block_reason"] == "Private Event"
+    assert slots_map[3]["block_reason"] == "Private Event"
+    assert slots_map[4]["block_reason"] is None
+
+    # Attempt batch unblock including confirmed slot 4 -> rejected atomically (slots 2,3 remain blocked)
+    r_bad_batch = client.post(
+        f"/api/blocked-slots/{target_date}/unblock",
+        headers=headers,
+        json={"slot_ids": [2, 4]},
+    )
+    assert r_bad_batch.status_code == 409
+    assert r_bad_batch.json()["detail"] == "Cannot unblock a slot containing a confirmed booking."
+    assert client.get(f"/api/blocked-slots/{target_date}", headers=headers).json()["slot_ids"] == [1, 2, 3]
+
+    # Batch unblock multiple blocked slots [1, 2]
+    r_batch = client.post(
+        f"/api/blocked-slots/{target_date}/unblock",
+        headers=headers,
+        json={"slot_ids": [1, 2]},
+    )
+    assert r_batch.status_code == 200
+    assert r_batch.json()["removed_count"] == 2
+    assert r_batch.json()["removed_slot_ids"] == [1, 2]
+    assert r_batch.json()["remaining_slot_ids"] == [3]
+
+    # Verify refreshed calendar & public availability show 1,2 AVAILABLE and 3 BLOCKED
+    r_cal_after = client.get(f"/api/admin/calendar?view=daily&date={target_date}", headers=headers)
+    slots_after = {s["slot_id"]: s for s in r_cal_after.json()["days"][0]["slots"]}
+    assert slots_after[1]["status"] == "AVAILABLE"
+    assert slots_after[2]["status"] == "AVAILABLE"
+    assert slots_after[3]["status"] == "BLOCKED"
+    assert slots_after[3]["block_reason"] == "Private Event"
+
+    r_avail = client.get(f"/api/bookings/availability/{target_date}")
+    assert r_avail.status_code == 200
+    assert r_avail.json()["blocked_slots"] == [3]
+    assert 1 not in r_avail.json()["unavailable_slots"]
+    assert 2 not in r_avail.json()["unavailable_slots"]
+
+
+def test_08_true_concurrent_customer_booking_and_admin_unblock_async(env):
+    """True asyncio concurrency between customer booking and admin unblock stays consistent."""
+    client = env
+    owner_tok = _seed_session(client, "owner@apex.test", "OWNER")
+    headers = {"Authorization": f"Bearer {owner_tok}"}
+    target_date = _weekday_date(11)
+
+    # Seed legacy string-encoded blocked slot_ids as an extra compatibility check
+    async def _seed_legacy_blocked():
+        db = database.get_db()
+        await db.blocked_slots.insert_one(
+            {
+                "id": str(uuid.uuid4()),
+                "date": target_date,
+                "slot_ids": ["1", "2"],
+                "reason": "Legacy Maintenance",
+            }
+        )
+
+    client.portal.call(_seed_legacy_blocked)
+
+    import httpx
+
+    async def _race():
+        transport = httpx.ASGITransport(app=srv.app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as ac:
+            t_unblock = ac.delete(f"/api/blocked-slots/{target_date}/slots/1", headers=headers)
+            t_book = ac.post(
+                "/api/admin/manual-bookings",
+                headers=headers,
+                json={
+                    "customer_name": "Concurrent Player",
+                    "customer_phone": "9876500022",
+                    "booking_date": target_date,
+                    "slot_ids": [1],
+                    "booking_source": "WALK_IN",
+                    "payment_method": "CASH",
+                    "payment_amount": 900,
+                    "idempotency_key": "async_race_1",
+                },
+            )
+            return await asyncio.gather(t_unblock, t_book)
+
+    res_unblock, res_book = client.portal.call(_race)
+    assert res_unblock.status_code in (200, 409)
+    assert res_book.status_code in (200, 409)
+    # In all interleavings, slot 1 is unblocked from blocked_slots or booking was blocked cleanly (never double booked!)
+    r_avail = client.get(f"/api/bookings/availability/{target_date}")
+    avail_data = r_avail.json()
+    assert 1 not in avail_data["blocked_slots"]
+    if res_book.status_code == 200:
+        assert 1 in avail_data["booked_slots"]
+    else:
+        assert 1 not in avail_data["unavailable_slots"]
+    # Slot 2 remains blocked
+    assert avail_data["blocked_slots"] == [2]
+
+
+def test_09_admin_unblock_protects_active_pending_payment_lock(env):
+    """Active temporary customer payment locks cannot be unblocked or wiped by Clear Day Blocks."""
+    client = env
+    owner_tok = _seed_session(client, "owner@apex.test", "OWNER")
+    headers = {"Authorization": f"Bearer {owner_tok}"}
+    target_date = _weekday_date(12)
+
+    async def _seed_pending_lock_with_stale_block():
+        db = database.get_db()
+        future_exp = (datetime.now(timezone.utc) + timedelta(minutes=10)).isoformat()
+        await db.slot_locks.insert_one(
+            {
+                "booking_date": target_date,
+                "slot_id": 6,
+                "booking_id": "APX-HOLD-001",
+                "status": "PENDING_PAYMENT",
+                "expires_at": future_exp,
+            }
+        )
+        await db.blocked_slots.insert_one(
+            {
+                "id": str(uuid.uuid4()),
+                "date": target_date,
+                "slot_ids": [6, 7],
+                "reason": "Overlap Check",
+            }
+        )
+
+    client.portal.call(_seed_pending_lock_with_stale_block)
+
+    # Single unblock of slot 6 must fail with 409 active reservation
+    r_single = client.delete(f"/api/blocked-slots/{target_date}/slots/6", headers=headers)
+    assert r_single.status_code == 409
+    assert r_single.json()["detail"] == "Cannot unblock a slot containing an active customer reservation."
+
+    # Clear Day Blocks removes ONLY eligible slot 7 while leaving slot 6 lock intact
+    r_clear = client.delete(f"/api/blocked-slots/{target_date}", headers=headers)
+    assert r_clear.status_code == 200
+    assert r_clear.json()["removed_count"] == 1
+    assert r_clear.json()["removed_slot_ids"] == [7]
+    assert r_clear.json()["skipped_locked_slots"] == [6]
+
+    # Verify slot 6 reservation still exists untouched
+    async def _check_lock():
+        return await database.get_db().slot_locks.find_one(
+            {"booking_date": target_date, "slot_id": 6}, {"_id": 0}
+        )
+
+    lock_doc = client.portal.call(_check_lock)
+    assert lock_doc is not None
+    assert lock_doc["booking_id"] == "APX-HOLD-001"

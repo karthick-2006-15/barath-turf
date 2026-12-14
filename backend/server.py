@@ -17,7 +17,13 @@ from routes import admin, admin_ops, auth, blocked_slots, bookings, contact, pay
 from services.notifications import validate_notification_config
 from storage import init_storage
 
-app = FastAPI(title="Apex Sports Arena API")
+_is_production = os.environ.get("APP_ENV", "development").strip().lower() == "production"
+app = FastAPI(
+    title="Apex Sports Arena API",
+    docs_url=None if _is_production else "/docs",
+    redoc_url=None if _is_production else "/redoc",
+    openapi_url=None if _is_production else "/openapi.json",
+)
 api_router = APIRouter(prefix="/api")
 
 

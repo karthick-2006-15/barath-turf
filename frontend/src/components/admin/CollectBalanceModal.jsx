@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import axios from 'axios';
 import { X, Wallet, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 import { API } from '@/lib/api';
+import { useAdminOperationLock } from '@/hooks/useAdminPwa';
 import { formatINR } from './AdminLayout';
 
 const PAYMENT_METHODS = [
@@ -24,6 +25,7 @@ export default function CollectBalanceModal({ booking, onClose, onSuccess }) {
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  useAdminOperationLock(submitting);
 
   const idempotencyKey = useMemo(
     () => `col_${booking?.booking_id || 'x'}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,

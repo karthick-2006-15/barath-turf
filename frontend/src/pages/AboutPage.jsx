@@ -27,12 +27,12 @@ const FEATURES = [
   {
     icon: Smartphone,
     title: 'Instant Online Booking',
-    description: 'Check live slot availability, pay 30% advance via Razorpay, and get WhatsApp confirmation.',
+    description: 'Check live slot availability, pay 30% advance or full amount via Razorpay, and get an instant PDF receipt.',
   },
   {
     icon: MapPin,
-    title: 'Chennai, Tamil Nadu',
-    description: 'Built for players, teams, and weekend leagues across Chennai with zero waiting lists.',
+    title: 'Guduvancheri, Maraimalai Nagar',
+    description: 'Located on Maragatham Street, Guduvancheri (603202) — serving players, teams, and weekend leagues across South Chennai.',
   },
 ];
 

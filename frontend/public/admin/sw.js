@@ -1,5 +1,6 @@
 /* Apex Admin Dedicated Service Worker (scoped strictly to /admin/) */
-const CACHE_VERSION = 'apex-admin-shell-v1';
+const SW_BUILD_ID = '__APEX_ADMIN_BUILD_ID__';
+const CACHE_VERSION = `apex-admin-${SW_BUILD_ID}`;
 const OFFLINE_URL = '/admin-offline.html';
 const STATIC_PRECACHE = [
   OFFLINE_URL,
@@ -11,10 +12,27 @@ const STATIC_PRECACHE = [
 ];
 
 self.addEventListener('install', (event) => {
+  // Do NOT call self.skipWaiting() unconditionally in install:
+  // On subsequent deployments, keep the updated worker in "waiting" state so the open
+  // Admin PWA surfaces "Update available - Update now" without tearing down active forms
+  // or serving mismatched lazy-loaded chunks mid-session.
   event.waitUntil(
-    caches.open(CACHE_VERSION).then((cache) => cache.addAll(STATIC_PRECACHE)).catch(() => {})
+    caches
+      .open(CACHE_VERSION)
+      .then((cache) =>
+        Promise.allSettled(
+          STATIC_PRECACHE.map((assetUrl) =>
+            fetch(assetUrl, { cache: 'no-store', credentials: 'same-origin' }).then((res) => {
+              if (res && res.ok) {
+                return cache.put(assetUrl, res);
+              }
+              return null;
+            })
+          )
+        )
+      )
+      .catch(() => {})
   );
-  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
@@ -33,20 +51,46 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
+  const data = event.data || {};
+  if (data.type === 'SKIP_WAITING') {
     self.skipWaiting();
+    return;
+  }
+  if (data.type === 'GET_BUILD_ID') {
+    const replyPayload = { type: 'BUILD_ID', buildId: SW_BUILD_ID, cacheVersion: CACHE_VERSION };
+    if (event.ports && event.ports[0]) {
+      event.ports[0].postMessage(replyPayload);
+    } else if (event.source && event.source.postMessage) {
+      event.source.postMessage(replyPayload);
+    }
   }
 });
 
-function isCacheableStaticAsset(url) {
-  if (url.origin !== self.location.origin) return false;
-  if (url.pathname.startsWith('/api/')) return false;
+function isHashedStaticBundle(url) {
   return (
-    url.pathname.startsWith('/static/') ||
-    url.pathname.startsWith('/admin-icons/') ||
-    url.pathname === OFFLINE_URL ||
-    url.pathname === '/admin-manifest.webmanifest'
+    url.origin === self.location.origin &&
+    (url.pathname.startsWith('/static/js/') ||
+      url.pathname.startsWith('/static/css/') ||
+      url.pathname.startsWith('/static/media/'))
   );
+}
+
+function isNonHashedAdminAsset(url) {
+  return (
+    url.origin === self.location.origin &&
+    (url.pathname.startsWith('/admin-icons/') ||
+      url.pathname === OFFLINE_URL ||
+      url.pathname === '/admin-manifest.webmanifest')
+  );
+}
+
+function isSafeStaticResponse(res, expectNonHtml = true) {
+  if (!res || res.status !== 200 || res.type !== 'basic') return false;
+  if (expectNonHtml) {
+    const ct = (res.headers.get('content-type') || '').toLowerCase();
+    if (ct.includes('text/html')) return false;
+  }
+  return true;
 }
 
 self.addEventListener('fetch', (event) => {
@@ -55,15 +99,28 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
-  // SECURITY: Never intercept or cache authenticated API calls or cross-origin backend calls.
-  if (url.pathname.startsWith('/api/') || url.origin !== self.location.origin) {
+  // SECURITY & UPDATE INTEGRITY:
+  // Never intercept or cache authenticated API calls, cross-origin requests,
+  // Authorization-bearing requests, or SW/version metadata files.
+  if (
+    url.origin !== self.location.origin ||
+    url.pathname.startsWith('/api/') ||
+    url.pathname === '/admin/sw.js' ||
+    url.pathname === '/admin/version.json' ||
+    request.headers.has('authorization')
+  ) {
     return;
   }
 
-  // Navigation requests inside /admin/: always network-first, branded offline fallback on failure.
+  // Navigation requests inside /admin/: always network-first with HTTP cache bypass
+  // so updated index.html (and new hashed JS/CSS tags) are loaded on activation/reload.
   if (request.mode === 'navigate' && url.pathname.startsWith('/admin')) {
     event.respondWith(
-      fetch(request).catch(async () => {
+      fetch(request.url, {
+        method: 'GET',
+        cache: 'no-store',
+        credentials: 'same-origin',
+      }).catch(async () => {
         const cache = await caches.open(CACHE_VERSION);
         const offline = await cache.match(OFFLINE_URL);
         return (
@@ -78,20 +135,45 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static app shell bundles, icons, manifest: stale-while-revalidate (no PII/API data).
-  if (isCacheableStaticAsset(url)) {
+  // Content-hashed webpack bundles (/static/js/*, /static/css/*, /static/media/*):
+  // cache-first inside build-scoped CACHE_VERSION; old versions are purged on activate.
+  if (isHashedStaticBundle(url)) {
     event.respondWith(
       caches.open(CACHE_VERSION).then(async (cache) => {
         const cached = await cache.match(request);
-        const fetchPromise = fetch(request)
-          .then((res) => {
-            if (res && res.status === 200 && res.type === 'basic') {
-              cache.put(request, res.clone()).catch(() => {});
-            }
-            return res;
-          })
-          .catch(() => null);
-        return cached || (await fetchPromise) || Response.error();
+        if (cached) return cached;
+        try {
+          const res = await fetch(request);
+          if (isSafeStaticResponse(res, true)) {
+            cache.put(request, res.clone()).catch(() => {});
+          }
+          return res;
+        } catch {
+          return Response.error();
+        }
+      })
+    );
+    return;
+  }
+
+  // Manifest, icons, offline page: network-first (no-store) with cached offline fallback.
+  if (isNonHashedAdminAsset(url)) {
+    event.respondWith(
+      caches.open(CACHE_VERSION).then(async (cache) => {
+        try {
+          const res = await fetch(request.url, {
+            method: 'GET',
+            cache: 'no-store',
+            credentials: 'same-origin',
+          });
+          if (isSafeStaticResponse(res, url.pathname !== OFFLINE_URL)) {
+            cache.put(request, res.clone()).catch(() => {});
+          }
+          return res;
+        } catch {
+          const cached = await cache.match(request);
+          return cached || Response.error();
+        }
       })
     );
   }

@@ -5,12 +5,14 @@ import {
   ArrowRight,
   CalendarCheck,
   CreditCard,
+  MapPin,
   ShieldCheck,
   Smartphone,
   Target,
   Trophy,
   UserCheck,
 } from 'lucide-react';
+import { getTurfDirectionsUrl } from '../../lib/venue';
 
 const HIGHLIGHTS = [
   {
@@ -39,7 +41,7 @@ const HIGHLIGHTS = [
     tag: '30% Advance or 100% Full',
     title: 'Secure Online Payments',
     description:
-      'Checkout via Razorpay with instant WhatsApp booking confirmation, 1,200-lux floodlights, showers, and free parking.',
+      'Checkout via Razorpay with instant booking confirmation, downloadable PDF receipt, 1,200-lux floodlights, showers, and free parking.',
   },
 ];
 
@@ -96,6 +98,7 @@ function scrollToSection(id) {
 
 export function HomeHero({ availableCount, loading }) {
   const prefersReducedMotion = useReducedMotion();
+  const directionsUrl = getTurfDirectionsUrl();
 
   return (
     <section
@@ -143,7 +146,7 @@ export function HomeHero({ availableCount, loading }) {
           <div className="max-w-3xl">
             <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-[#9EFF00]/40 bg-[#9EFF00]/10 px-3 py-1 font-display text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.2em] text-[#9EFF00]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#9EFF00]" aria-hidden="true" />
-              <span>Apex Sports Arena · Chennai · 24/7</span>
+              <span>Apex Sports Arena · Guduvancheri · 24/7</span>
             </div>
 
             <h1
@@ -169,14 +172,17 @@ export function HomeHero({ availableCount, loading }) {
                 <ArrowRight size={14} aria-hidden="true" />
               </button>
 
-              <button
-                type="button"
-                onClick={() => scrollToSection('arena-highlights')}
-                data-testid="hero-explore-btn"
-                className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-white/25 bg-black/55 px-5 py-2.5 font-display text-[11px] sm:text-xs font-bold uppercase tracking-[0.14em] text-white transition-colors hover:border-[#9EFF00] hover:text-[#9EFF00]"
+              <a
+                href={directionsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Get Turf Directions on Google Maps"
+                data-testid="hero-directions-btn"
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-[#9EFF00]/55 bg-black/55 px-5 py-2.5 font-display text-[11px] sm:text-xs font-bold uppercase tracking-[0.14em] text-white transition-all hover:border-[#9EFF00] hover:bg-[#9EFF00]/10 hover:text-[#9EFF00] active:scale-[0.98]"
               >
-                Explore The Arena
-              </button>
+                <MapPin size={14} className="text-[#9EFF00]" aria-hidden="true" />
+                <span>Get Turf Directions</span>
+              </a>
             </div>
           </div>
 

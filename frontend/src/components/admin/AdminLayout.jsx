@@ -415,15 +415,31 @@ export default function AdminLayout({ title, subtitle, actions, children }) {
         )}
 
         {pwa.updateWaiting && (
-          <div className="border-b border-[#9EFF00]/40 bg-[#9EFF00]/15 px-4 py-2 text-xs text-[#9EFF00] flex items-center justify-between gap-2">
-            <span>A newer version of Apex Admin is ready.</span>
+          <div
+            role="status"
+            aria-live="polite"
+            data-testid="admin-pwa-update-banner"
+            className="border-b border-[#9EFF00]/45 bg-[#9EFF00]/15 px-4 py-2.5 text-xs text-[#9EFF00] flex flex-wrap items-center justify-between gap-2"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
+              <span className="font-semibold">
+                Update available – New version of Apex Admin is ready.
+              </span>
+              {pwa.updateDeferredNotice && (
+                <span className="text-[11px] text-amber-200">
+                  Finish your active booking or payment submission before updating.
+                </span>
+              )}
+            </div>
             <button
               type="button"
+              disabled={pwa.isUpdating || !pwa.isOnline}
               onClick={pwa.applySwUpdate}
-              className="inline-flex items-center gap-1 rounded-lg bg-[#9EFF00] px-2.5 py-1 text-[11px] font-bold text-black"
+              data-testid="admin-pwa-update-btn"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[#9EFF00] px-3 py-1.5 text-[11px] font-bold text-black hover:brightness-110 disabled:opacity-50"
             >
-              <RefreshCw className="w-3 h-3" />
-              Update
+              <RefreshCw className={`w-3.5 h-3.5 ${pwa.isUpdating ? 'animate-spin' : ''}`} />
+              {pwa.isUpdating ? 'Updating...' : 'Update now'}
             </button>
           </div>
         )}

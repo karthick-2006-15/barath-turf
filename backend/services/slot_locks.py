@@ -55,7 +55,15 @@ async def release_expired_locks(db) -> int:
 async def get_blocked_slot_ids(db, booking_date: str) -> List[int]:
     """Fetch admin-blocked slot IDs for a given YYYY-MM-DD date."""
     blocked = await db.blocked_slots.find_one({"date": booking_date}, {"_id": 0, "slot_ids": 1})
-    return blocked.get("slot_ids", []) if blocked else []
+    if not blocked:
+        return []
+    result: List[int] = []
+    for raw in blocked.get("slot_ids") or []:
+        try:
+            result.append(int(raw))
+        except (TypeError, ValueError):
+            continue
+    return result
 
 
 async def acquire_slot_locks(

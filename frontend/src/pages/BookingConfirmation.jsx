@@ -659,10 +659,16 @@ export default function BookingConfirmation() {
                 <MessageCircle size={16} className="text-[#9EFF00] shrink-0" aria-hidden="true" />
                 <span>WhatsApp Support</span>
               </a>
-              <div className="flex items-center gap-2.5 min-h-[44px] text-white/70">
+              <a
+                href="https://maps.app.goo.gl/Pabn33HEnphjYc5U6"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="confirmation-directions-link"
+                className="flex items-center gap-2.5 min-h-[44px] text-white/80 hover:text-[#9EFF00]"
+              >
                 <MapPin size={16} className="text-[#9EFF00] shrink-0" aria-hidden="true" />
-                <span>Chennai · Open 24/7</span>
-              </div>
+                <span>Maragatham St, Guduvancheri · Directions</span>
+              </a>
             </div>
           </div>
         </div>

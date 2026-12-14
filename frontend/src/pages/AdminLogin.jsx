@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { Lock, Mail, Loader2, AlertCircle, Download, WifiOff } from 'lucide-react';
+import { Lock, Mail, Loader2, AlertCircle, Download, WifiOff, RefreshCw } from 'lucide-react';
 import { API } from '@/lib/api';
 import { useAdminPwa } from '@/hooks/useAdminPwa';
 import AdminInstallModal from '@/components/admin/AdminInstallModal';
@@ -111,6 +111,27 @@ export default function AdminLogin() {
           </p>
         </div>
 
+        {pwa.updateWaiting && (
+          <div
+            role="status"
+            aria-live="polite"
+            data-testid="login-pwa-update-banner"
+            className="mb-4 flex items-center justify-between gap-2 rounded-xl border border-[#9EFF00]/40 bg-[#9EFF00]/15 px-3.5 py-2.5 text-xs text-[#9EFF00]"
+          >
+            <span className="font-semibold">Update available</span>
+            <button
+              type="button"
+              disabled={pwa.isUpdating || !pwa.isOnline}
+              onClick={pwa.applySwUpdate}
+              data-testid="login-pwa-update-btn"
+              className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-[#9EFF00] px-3 py-1 text-[11px] font-bold text-black disabled:opacity-50"
+            >
+              <RefreshCw className={`w-3 h-3 ${pwa.isUpdating ? 'animate-spin' : ''}`} />
+              {pwa.isUpdating ? 'Updating...' : 'Update now'}
+            </button>
+          </div>
+        )}
+
         {!pwa.isOnline && (
           <div className="mb-4 flex items-start gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-200">
             <WifiOff className="w-4 h-4 shrink-0 mt-0.5 text-amber-300" />
@@ -154,7 +175,7 @@ export default function AdminLogin() {
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@apexarena.com"
+                placeholder="admin@apexsportarena.online"
                 data-testid="staff-email-input"
                 className="w-full min-h-[44px] rounded-xl border border-white/15 bg-black/70 pl-10 pr-3.5 py-2.5 text-sm text-white placeholder-white/30 focus:outline-none focus:border-[#9EFF00]"
               />

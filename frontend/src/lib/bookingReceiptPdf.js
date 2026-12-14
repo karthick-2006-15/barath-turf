@@ -100,7 +100,7 @@ export function downloadBookingReceiptPdf({
   doc.setTextColor(195, 195, 195);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
-  doc.text('Chennai · Open 24/7 · +91 93619 32501', margin + 7, y + 27.5);
+  doc.text('Maragatham St, Guduvancheri, TN 603202 · Open 24/7 · +91 93619 32501', margin + 7, y + 27.5);
 
   // Confirmed badge on right side of header
   const badgeW = 34;
