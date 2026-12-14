@@ -2,9 +2,9 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import axios from 'axios';
 import { API } from '@/lib/api';
 
-const SW_URL = '/admin/sw.js';
+const SW_URL = '/admin-sw.js';
 const SW_SCOPE = '/admin/';
-const VERSION_ENDPOINT = '/admin/version.json';
+const VERSION_ENDPOINT = '/admin-version.json';
 const UPDATE_CHECK_INTERVAL_MS = 5 * 60 * 1000;
 
 // Shared active-operation registry so in-flight bookings/payments never get interrupted.
@@ -251,6 +251,20 @@ export function useAdminPwa() {
         .then((reg) => {
           regRef.current = reg;
           setSwReg(reg);
+
+          // Remove any stray/conflicting service worker registrations outside /admin/ scope
+          if (navigator.serviceWorker.getRegistrations) {
+            navigator.serviceWorker
+              .getRegistrations()
+              .then((regs) =>
+                Promise.all(
+                  regs
+                    .filter((item) => item !== reg && item.scope !== reg.scope)
+                    .map((item) => item.unregister())
+                )
+              )
+              .catch(() => {});
+          }
 
           if (reg.waiting) {
             setWaitingWorker(reg.waiting);

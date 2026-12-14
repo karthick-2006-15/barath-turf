@@ -15,11 +15,16 @@ const path = require('path');
 const crypto = require('crypto');
 
 const buildDir = path.resolve(__dirname, '..', 'build');
-const swPath = path.join(buildDir, 'admin', 'sw.js');
+const swPath = path.join(buildDir, 'admin-sw.js');
 const indexPath = path.join(buildDir, 'index.html');
 const assetManifestPath = path.join(buildDir, 'asset-manifest.json');
 const webManifestPath = path.join(buildDir, 'admin-manifest.webmanifest');
-const versionOutPath = path.join(buildDir, 'admin', 'version.json');
+const versionOutPath = path.join(buildDir, 'admin-version.json');
+const legacyAdminDir = path.join(buildDir, 'admin');
+
+if (fs.existsSync(legacyAdminDir)) {
+  fs.rmSync(legacyAdminDir, { recursive: true, force: true });
+}
 
 if (!fs.existsSync(swPath) || !fs.existsSync(indexPath)) {
   console.error('[stamp-sw-version] Build artifacts missing:', { swPath, indexPath });

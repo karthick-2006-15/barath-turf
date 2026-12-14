@@ -1,4 +1,4 @@
-/* Apex Admin Dedicated Service Worker (scoped strictly to /admin/) */
+/* Apex Admin Dedicated Service Worker (served at /admin-sw.js, scoped strictly to /admin/) */
 const SW_BUILD_ID = '__APEX_ADMIN_BUILD_ID__';
 const CACHE_VERSION = `apex-admin-${SW_BUILD_ID}`;
 const OFFLINE_URL = '/admin-offline.html';
@@ -23,7 +23,7 @@ self.addEventListener('install', (event) => {
         Promise.allSettled(
           STATIC_PRECACHE.map((assetUrl) =>
             fetch(assetUrl, { cache: 'no-store', credentials: 'same-origin' }).then((res) => {
-              if (res && res.ok) {
+              if (res && res.status === 200) {
                 return cache.put(assetUrl, res);
               }
               return null;
@@ -85,6 +85,7 @@ function isNonHashedAdminAsset(url) {
 }
 
 function isSafeStaticResponse(res, expectNonHtml = true) {
+  // Never cache 403/404/5xx or HTML fallbacks masquerading as JS/CSS.
   if (!res || res.status !== 200 || res.type !== 'basic') return false;
   if (expectNonHtml) {
     const ct = (res.headers.get('content-type') || '').toLowerCase();
@@ -105,6 +106,8 @@ self.addEventListener('fetch', (event) => {
   if (
     url.origin !== self.location.origin ||
     url.pathname.startsWith('/api/') ||
+    url.pathname === '/admin-sw.js' ||
+    url.pathname === '/admin-version.json' ||
     url.pathname === '/admin/sw.js' ||
     url.pathname === '/admin/version.json' ||
     request.headers.has('authorization')
@@ -112,8 +115,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Navigation requests inside /admin/: always network-first with HTTP cache bypass
-  // so updated index.html (and new hashed JS/CSS tags) are loaded on activation/reload.
+  // Navigation requests inside /admin*: always network-first with HTTP cache bypass
+  // and never cache HTML responses (especially 403/5xx).
   if (request.mode === 'navigate' && url.pathname.startsWith('/admin')) {
     event.respondWith(
       fetch(request.url, {
@@ -136,7 +139,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Content-hashed webpack bundles (/static/js/*, /static/css/*, /static/media/*):
-  // cache-first inside build-scoped CACHE_VERSION; old versions are purged on activate.
+  // cache-first inside build-scoped CACHE_VERSION; old versions purged on activate.
   if (isHashedStaticBundle(url)) {
     event.respondWith(
       caches.open(CACHE_VERSION).then(async (cache) => {

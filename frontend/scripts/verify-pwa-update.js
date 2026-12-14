@@ -14,13 +14,15 @@ const path = require('path');
 const vm = require('vm');
 
 const buildDir = path.resolve(__dirname, '..', 'build');
-const swPath = path.join(buildDir, 'admin', 'sw.js');
-const versionPath = path.join(buildDir, 'admin', 'version.json');
+const swPath = path.join(buildDir, 'admin-sw.js');
+const versionPath = path.join(buildDir, 'admin-version.json');
 const indexPath = path.join(buildDir, 'index.html');
 const manifestPath = path.join(buildDir, 'admin-manifest.webmanifest');
+const forbiddenAdminDir = path.join(buildDir, 'admin');
 
-assert.ok(fs.existsSync(swPath), 'build/admin/sw.js must exist');
-assert.ok(fs.existsSync(versionPath), 'build/admin/version.json must exist');
+assert.ok(fs.existsSync(swPath), 'build/admin-sw.js must exist');
+assert.ok(fs.existsSync(versionPath), 'build/admin-version.json must exist');
+assert.ok(!fs.existsSync(forbiddenAdminDir), 'build/admin directory must NOT exist (prevents Nginx 403 on /admin/)');
 assert.ok(fs.existsSync(indexPath), 'build/index.html must exist');
 assert.ok(fs.existsSync(manifestPath), 'build/admin-manifest.webmanifest must exist');
 
@@ -104,7 +106,7 @@ async function runSwSimulation() {
     self: null,
   };
   sandbox.self = {
-    location: { origin: 'https://barath-turf.flarelax.space' },
+    location: { origin: 'https://apexsportarena.online' },
     registration: { showNotification: async () => {} },
     clients: {
       claim: async () => {
@@ -149,14 +151,16 @@ async function runSwSimulation() {
   assert.ok(!cacheStores.has('apex-admin-000000000000'), 'previous build cache must be deleted');
   assert.ok(cacheStores.has(versionJson.cacheVersion), 'current build cache must remain');
 
-  // Check fetch security: never intercept/respond to /api/, /admin/sw.js, /admin/version.json, Authorization, or cross-origin
+  // Check fetch security: never intercept/respond to /api/, /admin-sw.js, /admin-version.json, Authorization, or cross-origin
   const bypassUrls = [
-    { url: 'https://barath-turf.flarelax.space/api/admin/bookings', auth: false },
-    { url: 'https://barath-turf.flarelax.space/api/payments/razorpay/create-order', auth: true },
-    { url: 'https://barath-turf.flarelax.space/admin/sw.js', auth: false },
-    { url: 'https://barath-turf.flarelax.space/admin/version.json?t=123', auth: false },
-    { url: 'https://api-barath-turf.flarelax.space/api/auth/me', auth: true },
-    { url: 'https://barath-turf.flarelax.space/static/js/test.js', auth: true },
+    { url: 'https://apexsportarena.online/api/admin/bookings', auth: false },
+    { url: 'https://apexsportarena.online/api/payments/razorpay/create-order', auth: true },
+    { url: 'https://apexsportarena.online/admin-sw.js', auth: false },
+    { url: 'https://apexsportarena.online/admin-version.json?t=123', auth: false },
+    { url: 'https://apexsportarena.online/admin/sw.js', auth: false },
+    { url: 'https://apexsportarena.online/admin/version.json?t=123', auth: false },
+    { url: 'https://api.apexsportarena.online/api/auth/me', auth: true },
+    { url: 'https://apexsportarena.online/static/js/test.js', auth: true },
   ];
   for (const item of bypassUrls) {
     let intercepted = false;
@@ -173,6 +177,35 @@ async function runSwSimulation() {
     });
     assert.strictEqual(intercepted, false, `Must NOT intercept sensitive/update request: ${item.url}`);
   }
+
+  // Verify 403 Forbidden is never cached for static assets
+  const forbiddenStore = cacheStores.get(versionJson.cacheVersion);
+  const countBeforeForbidden = forbiddenStore.size;
+  let forbiddenRespPromise;
+  const origFetch = sandbox.fetch;
+  sandbox.fetch = async (input) => {
+    const url = typeof input === 'string' ? input : input.url;
+    if (url.includes('blocked-asset.js')) {
+      return new sandbox.Response('<html>403 Forbidden</html>', {
+        status: 403,
+        headers: { 'content-type': 'text/html' },
+      });
+    }
+    return origFetch(input);
+  };
+  listeners.fetch({
+    request: {
+      method: 'GET',
+      url: 'https://apexsportarena.online/static/js/blocked-asset.js',
+      mode: 'no-cors',
+      headers: { has: () => false },
+    },
+    respondWith: (p) => {
+      forbiddenRespPromise = p;
+    },
+  });
+  await forbiddenRespPromise;
+  assert.strictEqual(forbiddenStore.size, countBeforeForbidden, 'Must NEVER cache 403 responses');
 }
 
 runSwSimulation()
