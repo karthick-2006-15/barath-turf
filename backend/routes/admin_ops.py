@@ -813,8 +813,40 @@ async def admin_booking_details(booking_id: str, request: Request):
             .to_list(100)
         )
 
+    enriched_booking = _enrich_booking_view(booking)
+    snap = _booking_paise_snapshot(booking)
+    cash_p = 0
+    upi_p = 0
+    other_venue_p = 0
+    for tx in txs:
+        if tx.get("payment_type") not in ("VENUE_BALANCE", "MANUAL_COLLECTION"):
+            continue
+        if (tx.get("status") or "").upper() in ("REFUNDED", "FAILED"):
+            continue
+        amt_p = int(tx.get("amount_paise") or int(tx.get("amount", 0)) * 100)
+        tx_method = (tx.get("method") or "OTHER").strip().upper()
+        if tx_method == "CASH":
+            cash_p += amt_p
+        elif tx_method == "UPI":
+            upi_p += amt_p
+        else:
+            other_venue_p += amt_p
+
+    payment_breakdown = {
+        "total_amount": snap["total_paise"] // 100,
+        "online_advance_paid": snap["online_paise"] // 100,
+        "cash_collected": cash_p // 100,
+        "upi_collected": upi_p // 100,
+        "other_venue_collected": other_venue_p // 100,
+        "venue_collected_total": snap["venue_paise"] // 100,
+        "total_collected": snap["paid_paise"] // 100,
+        "outstanding_balance": snap["remaining_paise"] // 100,
+        "payment_status": enriched_booking.get("settlement_status", "PENDING"),
+    }
+
     return {
-        "booking": _enrich_booking_view(booking),
+        "booking": enriched_booking,
+        "payment_breakdown": payment_breakdown,
         "payment_history": txs,
         "audit_history": audits,
     }

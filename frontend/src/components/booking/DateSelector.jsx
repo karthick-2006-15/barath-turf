@@ -35,10 +35,10 @@ export default function DateSelector({
       {/* Header row with calendar toggle */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <div className="font-display text-[10px] uppercase tracking-[0.24em] text-[#9EFF00]">
+          <div className="font-sans text-xs font-medium text-[#9EFF00]">
             Select Date
           </div>
-          <h2 className="mt-0.5 font-display text-base sm:text-lg font-black text-white">
+          <h2 className="mt-0.5 font-heading text-base sm:text-lg font-bold text-white">
             {format(selectedDate, 'EEEE, dd MMM yyyy')}
           </h2>
         </div>
@@ -49,9 +49,9 @@ export default function DateSelector({
           aria-expanded={calendarOpen}
           aria-controls="full-calendar-panel"
           data-testid="calendar-toggle-btn"
-          className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3.5 py-1.5 font-display text-[10px] uppercase tracking-[0.14em] transition-colors ${
+          className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3.5 py-1.5 font-heading text-xs font-semibold transition-colors ${
             calendarOpen
-              ? 'border-[#9EFF00] bg-[#9EFF00] text-black font-bold'
+              ? 'border-[#9EFF00] bg-[#9EFF00] text-black'
               : 'border-white/20 bg-white/[0.03] text-white hover:border-[#9EFF00] hover:text-[#9EFF00]'
           }`}
         >
@@ -103,18 +103,18 @@ export default function DateSelector({
                   }`}
                 >
                   <span
-                    className={`font-display text-[9px] uppercase tracking-[0.14em] ${
-                      isSelected ? 'text-black/75 font-bold' : isToday ? 'text-[#9EFF00]' : 'text-white/55'
+                    className={`font-sans text-[10px] font-semibold uppercase tracking-wide ${
+                      isSelected ? 'text-black/80' : isToday ? 'text-[#9EFF00]' : 'text-white/60'
                     }`}
                   >
                     {isToday ? 'TODAY' : format(d, 'EEE')}
                   </span>
-                  <span className="mt-0.5 font-display text-base sm:text-lg font-black leading-none">
+                  <span className="mt-0.5 font-heading text-base sm:text-lg font-bold tabular-nums leading-none">
                     {format(d, 'dd')}
                   </span>
                   <span
-                    className={`mt-0.5 text-[9px] uppercase tracking-wider ${
-                      isSelected ? 'text-black/75 font-semibold' : 'text-white/50'
+                    className={`mt-0.5 font-sans text-[11px] font-medium ${
+                      isSelected ? 'text-black/75' : 'text-white/55'
                     }`}
                   >
                     {format(d, 'MMM')}
@@ -175,29 +175,29 @@ export default function DateSelector({
 
       {/* Rate strip from backend + optional recurring toggle */}
       <div className={`grid grid-cols-1 gap-2.5 sm:grid-cols-2 ${showRecurring ? 'lg:grid-cols-3' : ''}`}>
-        <div className="rounded-xl border border-white/10 bg-[#0b0b0b] px-3.5 py-2 flex items-center justify-between gap-2">
+        <div className="rounded-xl border border-white/10 bg-[#0b0b0b] px-3.5 py-2.5 flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <div className="font-display text-[9px] uppercase tracking-[0.16em] text-white/50">
+            <div className="font-sans text-xs font-medium text-white/65">
               Morning · {isWeekend ? 'Weekend' : 'Weekday'}
             </div>
-            <div className="text-[11px] text-white/60">07:00 AM – 05:00 PM</div>
+            <div className="text-xs text-white/55 tabular-nums">07:00 AM – 05:00 PM</div>
           </div>
-          <div className="shrink-0 font-display text-base font-black text-[#9EFF00]">
+          <div className="shrink-0 font-heading text-base font-bold tabular-nums text-[#9EFF00]">
             {rates ? `₹${rates.morning}` : '—'}
-            <span className="text-[10px] font-normal text-white/45">/hr</span>
+            <span className="font-sans text-xs font-normal text-white/50">/hr</span>
           </div>
         </div>
 
-        <div className="rounded-xl border border-white/10 bg-[#0b0b0b] px-3.5 py-2 flex items-center justify-between gap-2">
+        <div className="rounded-xl border border-white/10 bg-[#0b0b0b] px-3.5 py-2.5 flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <div className="font-display text-[9px] uppercase tracking-[0.16em] text-white/50">
+            <div className="font-sans text-xs font-medium text-white/65">
               Night · {isWeekend ? 'Weekend' : 'Weekday'}
             </div>
-            <div className="text-[11px] text-white/60">05:00 PM – 07:00 AM</div>
+            <div className="text-xs text-white/55 tabular-nums">05:00 PM – 07:00 AM</div>
           </div>
-          <div className="shrink-0 font-display text-base font-black text-[#9EFF00]">
+          <div className="shrink-0 font-heading text-base font-bold tabular-nums text-[#9EFF00]">
             {rates ? `₹${rates.night}` : '—'}
-            <span className="text-[10px] font-normal text-white/45">/hr</span>
+            <span className="font-sans text-xs font-normal text-white/50">/hr</span>
           </div>
         </div>
 

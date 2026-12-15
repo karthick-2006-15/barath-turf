@@ -39,13 +39,10 @@ export default function AdminInstallModal({ open, onClose, pwa }) {
               className="h-11 w-11 rounded-xl border border-[#9EFF00]/40 bg-black shrink-0"
             />
             <div>
-              <div className="text-[10px] uppercase tracking-[0.2em] text-[#9EFF00] font-bold">
+              <div className="font-sans text-xs font-medium text-[#9EFF00]">
                 Standalone Admin App
               </div>
-              <h2
-                className="text-base sm:text-lg font-black text-white"
-                style={{ fontFamily: 'Orbitron, sans-serif' }}
-              >
+              <h2 className="font-heading text-base sm:text-lg font-bold text-white">
                 Install Apex Admin
               </h2>
             </div>
@@ -61,7 +58,7 @@ export default function AdminInstallModal({ open, onClose, pwa }) {
         </div>
 
         {isInstalled ? (
-          <div className="flex items-center gap-2.5 rounded-xl border border-[#9EFF00]/40 bg-[#9EFF00]/10 px-4 py-3 text-xs text-[#9EFF00]">
+          <div className="flex items-center gap-2.5 rounded-xl border border-[#9EFF00]/40 bg-[#9EFF00]/10 px-4 py-3 text-xs sm:text-sm text-[#9EFF00]">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>
               <strong>Already Installed:</strong> Running in standalone app mode.
@@ -69,7 +66,7 @@ export default function AdminInstallModal({ open, onClose, pwa }) {
           </div>
         ) : canInstallPrompt ? (
           <div className="rounded-xl border border-[#9EFF00]/35 bg-[#9EFF00]/10 p-4 space-y-3">
-            <p className="text-xs text-white/85 leading-relaxed">
+            <p className="text-xs sm:text-sm text-white/85 leading-relaxed">
               Install Apex Admin directly onto your device home screen for instant standalone
               launch without browser toolbars.
             </p>
@@ -77,8 +74,7 @@ export default function AdminInstallModal({ open, onClose, pwa }) {
               type="button"
               onClick={triggerInstall}
               data-testid="pwa-install-app-btn"
-              className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#9EFF00] text-black font-black text-xs uppercase tracking-wider hover:bg-[#b5ff47]"
-              style={{ fontFamily: 'Orbitron, sans-serif' }}
+              className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#9EFF00] text-black font-heading text-sm font-semibold hover:bg-[#b5ff47]"
             >
               <Download className="w-4 h-4" />
               Install App

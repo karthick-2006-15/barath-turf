@@ -64,11 +64,11 @@ export default function Header() {
               <div className="absolute inset-[6px] sm:inset-[7px] rotate-45 bg-[#9EFF00]" />
             </div>
             <div className="leading-none">
-              <div className="font-display text-xs sm:text-sm font-black tracking-[0.14em] text-white">
+              <div className="font-futuristic text-xs sm:text-sm font-bold tracking-[0.1em] text-white">
                 APEX
               </div>
-              <div className="font-display text-[8px] sm:text-[9px] tracking-[0.18em] sm:tracking-[0.24em] text-[#9EFF00] whitespace-nowrap">
-                SPORTS · ARENA
+              <div className="font-sans text-[10px] sm:text-[11px] font-medium tracking-[0.08em] text-[#9EFF00] whitespace-nowrap">
+                SPORTS ARENA
               </div>
             </div>
           </Link>
@@ -77,7 +77,7 @@ export default function Header() {
           {!isAdminRoute && (
             <nav
               aria-label="Primary navigation"
-              className="hidden md:flex items-center gap-1.5 lg:gap-5 xl:gap-6 font-display text-[9.5px] lg:text-[11px] uppercase tracking-[0.06em] lg:tracking-[0.18em]"
+              className="hidden md:flex items-center gap-2 lg:gap-5 xl:gap-6 font-sans text-xs lg:text-sm font-medium"
             >
               {NAV_ITEMS.map((item) => (
                 <NavLink
@@ -85,10 +85,10 @@ export default function Header() {
                   to={item.to}
                   end={item.to === '/'}
                   className={({ isActive }) =>
-                    `relative inline-flex min-h-[44px] items-center px-1 lg:px-1.5 whitespace-nowrap transition-colors ${
+                    `relative inline-flex min-h-[44px] items-center px-1.5 whitespace-nowrap transition-colors ${
                       isActive
-                        ? 'text-[#9EFF00] font-bold'
-                        : 'text-white/75 hover:text-white'
+                        ? 'text-[#9EFF00] font-semibold'
+                        : 'text-white/80 hover:text-white'
                     }`
                   }
                 >
@@ -110,7 +110,7 @@ export default function Header() {
             {isAdminRoute ? (
               <Link
                 to="/"
-                className="inline-flex min-h-[40px] sm:min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-full border border-white/25 px-4 py-2 font-display text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.14em] text-white hover:border-[#9EFF00] hover:text-[#9EFF00]"
+                className="inline-flex min-h-[40px] sm:min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-full border border-white/25 px-4 py-2 font-heading text-xs sm:text-sm font-semibold text-white hover:border-[#9EFF00] hover:text-[#9EFF00]"
               >
                 ← Arena Site
               </Link>
@@ -119,11 +119,11 @@ export default function Header() {
                 <Link
                   to="/book"
                   data-testid="header-book-btn"
-                  className="inline-flex min-h-[40px] lg:min-h-[42px] items-center gap-1 whitespace-nowrap rounded-full bg-[#9EFF00] px-3 lg:px-4 py-2 font-display text-[9.5px] lg:text-[11px] font-bold uppercase tracking-[0.08em] lg:tracking-[0.12em] text-black transition-transform hover:scale-[1.03] active:scale-[0.98]"
+                  className="inline-flex min-h-[40px] lg:min-h-[42px] items-center gap-1.5 whitespace-nowrap rounded-full bg-[#9EFF00] px-3.5 lg:px-5 py-2 font-heading text-xs lg:text-sm font-semibold text-black transition-transform hover:scale-[1.03] active:scale-[0.98]"
                 >
                   <span className="md:hidden lg:inline">Book Now</span>
                   <span className="hidden md:inline lg:hidden">Book</span>
-                  <ArrowRight size={12} aria-hidden="true" />
+                  <ArrowRight size={13} aria-hidden="true" />
                 </Link>
 
                 {/* Mobile drawer toggle for full menu (incl. About & Call) */}
@@ -166,13 +166,13 @@ export default function Header() {
                   end={item.to === '/'}
                   onClick={() => setOpen(false)}
                   className={({ isActive }) =>
-                    `flex min-h-[52px] w-full items-center justify-between border-b border-white/10 py-3 font-display text-xl font-black transition-colors ${
+                    `flex min-h-[52px] w-full items-center justify-between border-b border-white/10 py-3 font-heading text-xl font-semibold transition-colors ${
                       isActive ? 'text-[#9EFF00]' : 'text-white hover:text-[#9EFF00]'
                     }`
                   }
                 >
                   <span>{item.label}</span>
-                  <span className="text-xs text-[#9EFF00]/80">0{i + 1}</span>
+                  <span className="text-xs font-medium text-[#9EFF00]/80">0{i + 1}</span>
                 </NavLink>
               ))}
             </nav>
@@ -181,11 +181,11 @@ export default function Header() {
               <Link
                 to="/book"
                 onClick={() => setOpen(false)}
-                className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-[#9EFF00] px-6 py-3.5 font-display text-xs font-bold uppercase tracking-[0.18em] text-black"
+                className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-[#9EFF00] px-6 py-3.5 font-heading text-sm font-semibold text-black"
               >
                 Book Your Slot <ArrowRight size={15} aria-hidden="true" />
               </Link>
-              <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-white/65">
+              <div className="flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm text-white/70">
                 <a
                   href="tel:+919361932501"
                   className="inline-flex min-h-[44px] items-center gap-2 hover:text-[#9EFF00]"
@@ -193,7 +193,7 @@ export default function Header() {
                   <Phone size={14} className="text-[#9EFF00]" aria-hidden="true" />
                   <span>+91 93619 32501</span>
                 </a>
-                <span className="font-display text-[10px] uppercase tracking-[0.22em] text-white/45">
+                <span className="font-sans text-xs font-medium text-white/60">
                   Guduvancheri · Open 24/7
                 </span>
               </div>

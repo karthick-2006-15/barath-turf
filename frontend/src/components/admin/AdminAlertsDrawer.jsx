@@ -24,10 +24,7 @@ export default function AdminAlertsDrawer({
         <div className="px-4 py-3.5 border-b border-white/10 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Bell className="w-4 h-4 text-[#9EFF00]" />
-            <span
-              className="text-xs font-black uppercase tracking-wider text-white"
-              style={{ fontFamily: 'Orbitron, sans-serif' }}
-            >
+            <span className="font-heading text-sm font-semibold text-white">
               Alerts ({unreadCount})
             </span>
           </div>
@@ -36,7 +33,7 @@ export default function AdminAlertsDrawer({
               <button
                 type="button"
                 onClick={onMarkAllRead}
-                className="inline-flex items-center gap-1 rounded-lg border border-white/15 px-2.5 py-1 text-[11px] text-[#9EFF00] hover:bg-white/5"
+                className="inline-flex items-center gap-1 rounded-lg border border-white/15 px-2.5 py-1 font-heading text-xs font-semibold text-[#9EFF00] hover:bg-white/5"
               >
                 <CheckCheck className="w-3.5 h-3.5" />
                 Mark read

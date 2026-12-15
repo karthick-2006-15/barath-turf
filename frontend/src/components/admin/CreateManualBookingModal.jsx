@@ -250,14 +250,11 @@ export default function CreateManualBookingModal({ defaultDate, onClose, onCreat
       >
         <div className="flex items-start justify-between gap-3 pb-3 mb-4 border-b border-white/10">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-[#9EFF00] font-semibold">
+            <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#9EFF00]">
               <PlusCircle className="w-3.5 h-3.5" />
               Admin Walk-In / Offline Booking
             </div>
-            <h2
-              className="text-lg font-black text-white mt-0.5"
-              style={{ fontFamily: 'Orbitron, sans-serif' }}
-            >
+            <h2 className="font-heading text-xl font-bold text-white mt-0.5">
               {receipt ? 'Booking Receipt' : 'Create Manual Booking'}
             </h2>
           </div>
@@ -353,7 +350,7 @@ export default function CreateManualBookingModal({ defaultDate, onClose, onCreat
               <button
                 type="button"
                 onClick={onClose}
-                className="w-full sm:w-auto min-h-[44px] rounded-xl bg-[#9EFF00] text-black px-6 text-xs font-black uppercase tracking-wider"
+                className="w-full sm:w-auto min-h-[44px] rounded-xl bg-[#9EFF00] text-black px-6 text-sm font-semibold"
               >
                 Done
               </button>
@@ -425,7 +422,7 @@ export default function CreateManualBookingModal({ defaultDate, onClose, onCreat
                 disabled={submitting}
                 onClick={handleCommitBooking}
                 data-testid="confirm-manual-booking-submit-btn"
-                className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#9EFF00] text-black px-4 text-xs font-black uppercase tracking-wider hover:bg-[#b8ff47] disabled:opacity-50"
+                className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#9EFF00] text-black px-4 text-sm font-semibold hover:bg-[#b8ff47] disabled:opacity-50"
               >
                 {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
                 {submitting ? 'Booking...' : `Confirm Booking (${formatINR(numericPaid)})`}
@@ -544,7 +541,7 @@ export default function CreateManualBookingModal({ defaultDate, onClose, onCreat
             {/* Customer Info */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium text-white/75 mb-1.5 flex items-center gap-1.5">
+                <label className="block text-xs font-medium text-white/80 mb-1.5 flex items-center gap-1.5">
                   <User className="w-3.5 h-3.5 text-[#9EFF00]" />
                   Customer Name
                 </label>
@@ -555,11 +552,11 @@ export default function CreateManualBookingModal({ defaultDate, onClose, onCreat
                   onChange={(e) => setCustomerName(e.target.value)}
                   placeholder="Player full name"
                   data-testid="manual-customer-name"
-                  className="w-full min-h-[44px] rounded-xl border border-white/15 bg-black px-3 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#9EFF00]"
+                  className="w-full min-h-[44px] rounded-xl border border-white/15 bg-black px-3.5 text-sm sm:text-base text-white placeholder-white/40 focus:outline-none focus:border-[#9EFF00]"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-white/75 mb-1.5 flex items-center gap-1.5">
+                <label className="block text-xs font-medium text-white/80 mb-1.5 flex items-center gap-1.5">
                   <Phone className="w-3.5 h-3.5 text-[#9EFF00]" />
                   Customer Mobile
                 </label>
@@ -571,7 +568,7 @@ export default function CreateManualBookingModal({ defaultDate, onClose, onCreat
                   onChange={(e) => setCustomerPhone(e.target.value)}
                   placeholder="10-digit WhatsApp / mobile"
                   data-testid="manual-customer-phone"
-                  className="w-full min-h-[44px] rounded-xl border border-white/15 bg-black px-3 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#9EFF00]"
+                  className="w-full min-h-[44px] rounded-xl border border-white/15 bg-black px-3.5 text-sm sm:text-base text-white placeholder-white/40 focus:outline-none focus:border-[#9EFF00]"
                 />
               </div>
             </div>
@@ -580,10 +577,10 @@ export default function CreateManualBookingModal({ defaultDate, onClose, onCreat
             <div className="rounded-2xl border border-white/10 bg-black/50 p-3.5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <span className="text-[11px] uppercase tracking-wider text-white/45 block">
+                  <span className="text-xs font-medium text-white/60 block">
                     Server Booking Total
                   </span>
-                  <span className="text-lg font-black text-[#9EFF00]" style={{ fontFamily: 'Orbitron, sans-serif' }}>
+                  <span className="font-heading text-xl font-bold tabular-nums text-[#9EFF00]">
                     {formatINR(totalAmount)}
                   </span>
                 </div>
@@ -714,7 +711,7 @@ export default function CreateManualBookingModal({ defaultDate, onClose, onCreat
                 type="submit"
                 disabled={!selectedSlotIds.length || !navigator.onLine}
                 data-testid="review-manual-booking-btn"
-                className="flex-1 min-h-[44px] rounded-xl bg-[#9EFF00] text-black px-4 text-xs font-black uppercase tracking-wider hover:bg-[#b8ff47] disabled:opacity-45"
+                className="flex-1 min-h-[44px] rounded-xl bg-[#9EFF00] text-black px-4 text-sm font-semibold hover:bg-[#b8ff47] disabled:opacity-45"
               >
                 Review &amp; Confirm Booking
               </button>

@@ -98,54 +98,54 @@ export default function AdminSettingsPage() {
               onSubmit={handleSaveSettings}
               className="rounded-2xl border border-white/10 bg-[#0a0a0a] p-5 space-y-4"
             >
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#9EFF00]">
+              <div className="flex items-center gap-2 font-heading text-sm font-semibold text-[#9EFF00]">
                 <Settings className="w-4 h-4" />
-                Arena & Payment Configuration (Owner Only)
+                Arena &amp; Payment Configuration (Owner Only)
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-xs text-white/60 mb-1">Arena Name</label>
+                  <label className="block text-xs font-medium text-white/75 mb-1.5">Arena Name</label>
                   <input
                     type="text"
                     value={settings.arena_name || ''}
                     onChange={(e) => setSettings((p) => ({ ...p, arena_name: e.target.value }))}
-                    className="w-full min-h-[40px] rounded-xl border border-white/15 bg-black px-3 text-xs text-white"
+                    className="w-full min-h-[42px] rounded-xl border border-white/15 bg-black px-3.5 text-sm sm:text-base text-white"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-white/60 mb-1">Contact Phone</label>
+                  <label className="block text-xs font-medium text-white/75 mb-1.5">Contact Phone</label>
                   <input
                     type="text"
                     value={settings.contact_phone || ''}
                     onChange={(e) => setSettings((p) => ({ ...p, contact_phone: e.target.value }))}
-                    className="w-full min-h-[40px] rounded-xl border border-white/15 bg-black px-3 text-xs text-white"
+                    className="w-full min-h-[42px] rounded-xl border border-white/15 bg-black px-3.5 text-sm sm:text-base text-white"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-white/60 mb-1">Operating Hours</label>
+                  <label className="block text-xs font-medium text-white/75 mb-1.5">Operating Hours</label>
                   <input
                     type="text"
                     value={settings.operating_hours || ''}
                     onChange={(e) => setSettings((p) => ({ ...p, operating_hours: e.target.value }))}
-                    className="w-full min-h-[40px] rounded-xl border border-white/15 bg-black px-3 text-xs text-white"
+                    className="w-full min-h-[42px] rounded-xl border border-white/15 bg-black px-3.5 text-sm sm:text-base text-white"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-xs text-white/60 mb-1">Arena Address</label>
+                <label className="block text-xs font-medium text-white/75 mb-1.5">Arena Address</label>
                 <input
                   type="text"
                   value={settings.address || ''}
                   onChange={(e) => setSettings((p) => ({ ...p, address: e.target.value }))}
-                  className="w-full min-h-[40px] rounded-xl border border-white/15 bg-black px-3 text-xs text-white"
+                  className="w-full min-h-[42px] rounded-xl border border-white/15 bg-black px-3.5 text-sm sm:text-base text-white"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={saving || !isOnline}
-                className="min-h-[40px] inline-flex items-center gap-2 rounded-xl bg-[#9EFF00] text-black px-4 text-xs font-black uppercase tracking-wider hover:bg-[#b5ff47] disabled:opacity-40"
+                className="min-h-[42px] inline-flex items-center gap-2 rounded-xl bg-[#9EFF00] text-black px-4 text-xs sm:text-sm font-semibold hover:bg-[#b5ff47] disabled:opacity-40"
               >
                 <Save className="w-3.5 h-3.5" />
                 {saving ? 'Saving...' : 'Save Settings'}
@@ -156,14 +156,14 @@ export default function AdminSettingsPage() {
           {/* Audit Logs */}
           <div className="rounded-2xl border border-white/10 bg-[#0a0a0a] overflow-hidden">
             <div className="px-4 py-3 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-white uppercase tracking-wider">
+              <div className="flex items-center gap-2 font-heading text-sm sm:text-base font-semibold text-white">
                 <ShieldCheck className="w-4 h-4 text-[#9EFF00]" />
                 Immutable Audit Log ({auditLogs.length})
               </div>
               <select
                 value={actionFilter}
                 onChange={(e) => setActionFilter(e.target.value)}
-                className="min-h-[36px] rounded-lg border border-white/15 bg-black px-3 text-xs text-white"
+                className="min-h-[38px] rounded-lg border border-white/15 bg-black px-3 text-xs sm:text-sm text-white"
               >
                 <option value="">All Actions</option>
                 <option value="BOOKING_CREATED">Booking Created</option>
@@ -182,7 +182,7 @@ export default function AdminSettingsPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left min-w-[740px]">
                 <thead>
-                  <tr className="border-b border-white/10 text-[10px] uppercase tracking-wider text-white/45 bg-black/50">
+                  <tr className="border-b border-white/10 text-xs font-medium text-white/60 bg-black/50">
                     <th className="py-2.5 px-4">Timestamp</th>
                     <th className="py-2.5 px-4">Action</th>
                     <th className="py-2.5 px-4">Actor</th>

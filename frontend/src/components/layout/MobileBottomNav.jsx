@@ -27,7 +27,7 @@ export default function MobileBottomNav() {
                 to={item.to}
                 data-testid="bottom-nav-book"
                 className={({ isActive }) =>
-                  `mx-auto flex min-h-[48px] w-full max-w-[78px] flex-col items-center justify-center rounded-2xl px-1.5 py-1.5 font-display text-[9px] font-black uppercase tracking-[0.08em] transition-transform active:scale-95 ${
+                  `mx-auto flex min-h-[48px] w-full max-w-[78px] flex-col items-center justify-center rounded-2xl px-1.5 py-1.5 font-heading text-[11px] font-semibold transition-transform active:scale-95 ${
                     isActive
                       ? 'bg-[#9EFF00] text-black shadow-[0_0_20px_rgba(158,255,0,0.4)] ring-2 ring-white/40'
                       : 'bg-[#9EFF00] text-black shadow-[0_0_16px_rgba(158,255,0,0.28)]'
@@ -47,8 +47,8 @@ export default function MobileBottomNav() {
               end={item.end}
               data-testid={`bottom-nav-${item.label.toLowerCase()}`}
               className={({ isActive }) =>
-                `flex min-h-[48px] flex-col items-center justify-center rounded-xl px-1 py-1 text-[10px] font-medium transition-colors ${
-                  isActive ? 'text-[#9EFF00]' : 'text-white/65 hover:text-white'
+                `flex min-h-[48px] flex-col items-center justify-center rounded-xl px-1 py-1 font-sans text-[11px] font-medium transition-colors ${
+                  isActive ? 'text-[#9EFF00]' : 'text-white/75 hover:text-white'
                 }`
               }
             >

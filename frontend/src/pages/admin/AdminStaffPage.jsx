@@ -118,7 +118,7 @@ export default function AdminStaffPage() {
               disabled={!isOnline}
               onClick={() => setShowAdd(true)}
               data-testid="add-staff-btn"
-              className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl bg-[#9EFF00] text-black px-3.5 text-xs font-black uppercase tracking-wider hover:bg-[#b5ff47] disabled:opacity-40"
+              className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl bg-[#9EFF00] text-black px-4 text-xs sm:text-sm font-semibold hover:bg-[#b5ff47] disabled:opacity-40"
             >
               <UserPlus className="w-3.5 h-3.5" />
               Add Staff
@@ -151,10 +151,7 @@ export default function AdminStaffPage() {
           {['OWNER', 'ADMIN'].includes(role) && (
             <div className="rounded-2xl border border-white/10 bg-[#0a0a0a] overflow-hidden">
               <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between">
-                <h2
-                  className="text-xs sm:text-sm font-bold text-white uppercase tracking-wider"
-                  style={{ fontFamily: 'Orbitron, sans-serif' }}
-                >
+                <h2 className="font-heading text-sm sm:text-base font-semibold text-white">
                   Team Directory ({staff.length})
                 </h2>
               </div>
@@ -162,7 +159,7 @@ export default function AdminStaffPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left min-w-[660px]">
                   <thead>
-                    <tr className="border-b border-white/10 text-[10px] uppercase tracking-wider text-white/45 bg-black/50">
+                    <tr className="border-b border-white/10 text-xs font-medium text-white/60 bg-black/50">
                       <th className="py-2.5 px-4">Member</th>
                       <th className="py-2.5 px-4">Role</th>
                       <th className="py-2.5 px-4">Status</th>
@@ -256,17 +253,14 @@ export default function AdminStaffPage() {
           {/* Staff Collection Activity */}
           <div className="rounded-2xl border border-white/10 bg-[#0a0a0a] overflow-hidden">
             <div className="px-4 py-3 border-b border-white/10">
-              <h2
-                className="text-xs sm:text-sm font-bold text-white uppercase tracking-wider"
-                style={{ fontFamily: 'Orbitron, sans-serif' }}
-              >
+              <h2 className="font-heading text-sm sm:text-base font-semibold text-white">
                 {role === 'STAFF' ? 'Your Collection History' : 'Recent Staff Collections & Actions'}
               </h2>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left min-w-[640px]">
                 <thead>
-                  <tr className="border-b border-white/10 text-[10px] uppercase tracking-wider text-white/45 bg-black/50">
+                  <tr className="border-b border-white/10 text-xs font-medium text-white/60 bg-black/50">
                     <th className="py-2.5 px-4">Staff Member</th>
                     <th className="py-2.5 px-4">Booking ID</th>
                     <th className="py-2.5 px-4">Customer</th>
@@ -310,10 +304,7 @@ export default function AdminStaffPage() {
       {showAdd && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-2xl border border-white/15 bg-[#0d0d0d] p-5 space-y-4">
-            <h3
-              className="text-base font-black text-white"
-              style={{ fontFamily: 'Orbitron, sans-serif' }}
-            >
+            <h3 className="font-heading text-lg font-semibold text-white">
               Create Staff / Admin Account
             </h3>
             <form onSubmit={handleCreateStaff} className="space-y-3">
@@ -323,7 +314,7 @@ export default function AdminStaffPage() {
                 placeholder="Full Name"
                 value={newStaff.name}
                 onChange={(e) => setNewStaff((p) => ({ ...p, name: e.target.value }))}
-                className="w-full min-h-[42px] rounded-xl border border-white/15 bg-black px-3 text-xs text-white"
+                className="w-full min-h-[44px] rounded-xl border border-white/15 bg-black px-3.5 text-sm sm:text-base text-white"
               />
               <input
                 type="email"
@@ -331,19 +322,19 @@ export default function AdminStaffPage() {
                 placeholder="Email Address"
                 value={newStaff.email}
                 onChange={(e) => setNewStaff((p) => ({ ...p, email: e.target.value }))}
-                className="w-full min-h-[42px] rounded-xl border border-white/15 bg-black px-3 text-xs text-white"
+                className="w-full min-h-[44px] rounded-xl border border-white/15 bg-black px-3.5 text-sm sm:text-base text-white"
               />
               <input
                 type="tel"
                 placeholder="Phone Number (Optional)"
                 value={newStaff.phone}
                 onChange={(e) => setNewStaff((p) => ({ ...p, phone: e.target.value }))}
-                className="w-full min-h-[42px] rounded-xl border border-white/15 bg-black px-3 text-xs text-white"
+                className="w-full min-h-[44px] rounded-xl border border-white/15 bg-black px-3.5 text-sm sm:text-base text-white"
               />
               <select
                 value={newStaff.role}
                 onChange={(e) => setNewStaff((p) => ({ ...p, role: e.target.value }))}
-                className="w-full min-h-[42px] rounded-xl border border-white/15 bg-black px-3 text-xs text-white"
+                className="w-full min-h-[44px] rounded-xl border border-white/15 bg-black px-3.5 text-sm sm:text-base text-white"
               >
                 <option value="STAFF">STAFF (Operations & Collections)</option>
                 <option value="ADMIN">ADMIN (Bookings, Reports & Customers)</option>
@@ -356,20 +347,20 @@ export default function AdminStaffPage() {
                 placeholder="Initial Password (min 8 characters)"
                 value={newStaff.password}
                 onChange={(e) => setNewStaff((p) => ({ ...p, password: e.target.value }))}
-                className="w-full min-h-[42px] rounded-xl border border-white/15 bg-black px-3 text-xs text-white"
+                className="w-full min-h-[44px] rounded-xl border border-white/15 bg-black px-3.5 text-sm sm:text-base text-white"
               />
               <div className="flex gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowAdd(false)}
-                  className="flex-1 min-h-[42px] rounded-xl border border-white/15 text-xs text-white/70"
+                  className="flex-1 min-h-[44px] rounded-xl border border-white/15 text-sm font-medium text-white/75"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   data-testid="submit-create-staff"
-                  className="flex-1 min-h-[42px] rounded-xl bg-[#9EFF00] text-black text-xs font-black"
+                  className="flex-1 min-h-[44px] rounded-xl bg-[#9EFF00] text-black text-sm font-semibold"
                 >
                   Create Account
                 </button>
@@ -383,7 +374,7 @@ export default function AdminStaffPage() {
       {resetTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
           <div className="w-full max-w-sm rounded-2xl border border-white/15 bg-[#0d0d0d] p-5 space-y-4">
-            <h3 className="text-sm font-bold text-white">
+            <h3 className="font-heading text-base font-semibold text-white">
               Reset Password · {resetTarget.email}
             </h3>
             <form onSubmit={handleResetPassword} className="space-y-3">
@@ -394,19 +385,19 @@ export default function AdminStaffPage() {
                 placeholder="New password (min 8 chars)"
                 value={resetPassword}
                 onChange={(e) => setResetPassword(e.target.value)}
-                className="w-full min-h-[42px] rounded-xl border border-white/15 bg-black px-3 text-xs text-white"
+                className="w-full min-h-[44px] rounded-xl border border-white/15 bg-black px-3.5 text-sm sm:text-base text-white"
               />
               <div className="flex gap-2">
                 <button
                   type="button"
                   onClick={() => setResetTarget(null)}
-                  className="flex-1 min-h-[40px] rounded-xl border border-white/15 text-xs text-white/70"
+                  className="flex-1 min-h-[42px] rounded-xl border border-white/15 text-sm font-medium text-white/75"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 min-h-[40px] rounded-xl bg-[#9EFF00] text-black text-xs font-bold"
+                  className="flex-1 min-h-[42px] rounded-xl bg-[#9EFF00] text-black text-sm font-semibold"
                 >
                   Update Password
                 </button>

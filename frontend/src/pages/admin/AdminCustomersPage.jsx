@@ -70,7 +70,7 @@ export default function AdminCustomersPage() {
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search customer by name or phone number..."
               data-testid="customers-search-input"
-              className="w-full min-h-[42px] rounded-xl border border-white/15 bg-[#0a0a0a] pl-10 pr-4 text-xs text-white placeholder-white/35 focus:outline-none focus:border-[#9EFF00]"
+              className="w-full min-h-[44px] rounded-xl border border-white/15 bg-[#0a0a0a] pl-10 pr-4 text-sm text-white placeholder-white/40 focus:outline-none focus:border-[#9EFF00]"
             />
           </div>
 
@@ -83,7 +83,7 @@ export default function AdminCustomersPage() {
           <div className="rounded-2xl border border-white/10 bg-[#0a0a0a] overflow-x-auto">
             <table className="w-full text-left min-w-[600px]">
               <thead>
-                <tr className="border-b border-white/10 text-[10px] uppercase tracking-wider text-white/45 bg-black/50">
+                <tr className="border-b border-white/10 text-xs font-medium text-white/60 bg-black/50">
                   <th className="py-2.5 px-4">Customer</th>
                   <th className="py-2.5 px-4 text-right">Bookings</th>
                   <th className="py-2.5 px-4 text-right">Total Paid</th>
@@ -133,14 +133,11 @@ export default function AdminCustomersPage() {
           {detail?.customer ? (
             <div className="space-y-4">
               <div>
-                <div className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-[#9EFF00]">
+                <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#9EFF00]">
                   <Users className="w-3.5 h-3.5" />
                   Customer Profile
                 </div>
-                <h2
-                  className="text-lg font-black text-white mt-1"
-                  style={{ fontFamily: 'Orbitron, sans-serif' }}
-                >
+                <h2 className="font-heading text-xl font-bold text-white mt-1">
                   {detail.customer.name}
                 </h2>
                 <div className="flex items-center gap-1.5 text-xs text-white/60 mt-1">

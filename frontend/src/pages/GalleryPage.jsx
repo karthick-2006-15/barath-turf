@@ -112,23 +112,23 @@ export default function GalleryPage() {
         <div className="apex-container">
           <div className="flex flex-col gap-3 border-b border-white/10 pb-4 md:pb-5 md:flex-row md:items-end md:justify-between">
             <div>
-              <div className="font-display text-[10px] uppercase tracking-[0.26em] text-[#9EFF00]">
+              <div className="font-sans text-xs font-medium text-[#9EFF00]">
                 Inside Apex Sports Arena
               </div>
               <h1
-                className="mt-1.5 font-display font-black leading-[1.04] tracking-tight text-white"
+                className="mt-1.5 font-heading font-bold leading-[1.08] tracking-tight text-white"
                 style={{ fontSize: 'clamp(1.55rem, 3.4vw, 2.5rem)' }}
               >
                 Arena <span className="text-[#9EFF00]">Gallery</span>
               </h1>
-              <p className="mt-1.5 text-xs sm:text-sm text-white/65">
+              <p className="mt-2 text-sm text-white/70 leading-relaxed">
                 Football turfs, cricket nets, 1,200-lux night lighting, and player facilities.
               </p>
             </div>
 
             <Link
               to="/book"
-              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-full bg-[#9EFF00] px-5 py-2.5 font-display text-xs font-bold uppercase tracking-[0.14em] text-black"
+              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-full bg-[#9EFF00] px-5 py-2.5 font-heading text-sm font-semibold text-black"
             >
               <span>Book a Slot</span>
               <ArrowRight size={14} aria-hidden="true" />
@@ -140,10 +140,10 @@ export default function GalleryPage() {
             <button
               type="button"
               onClick={() => setActiveFilter('all')}
-              className={`min-h-[40px] rounded-full border px-3.5 py-1.5 font-display text-[10px] uppercase tracking-[0.14em] ${
+              className={`min-h-[40px] rounded-full border px-3.5 py-1.5 font-heading text-xs font-semibold ${
                 activeFilter === 'all'
-                  ? 'border-[#9EFF00] bg-[#9EFF00] text-black font-bold'
-                  : 'border-white/15 bg-[#0a0a0a] text-white/75 hover:border-white/40'
+                  ? 'border-[#9EFF00] bg-[#9EFF00] text-black'
+                  : 'border-white/15 bg-[#0a0a0a] text-white/80 hover:border-white/40'
               }`}
             >
               All Sections
@@ -153,10 +153,10 @@ export default function GalleryPage() {
                 key={sec.id}
                 type="button"
                 onClick={() => setActiveFilter(sec.id)}
-                className={`min-h-[40px] rounded-full border px-3.5 py-1.5 font-display text-[10px] uppercase tracking-[0.14em] ${
+                className={`min-h-[40px] rounded-full border px-3.5 py-1.5 font-heading text-xs font-semibold ${
                   activeFilter === sec.id
-                    ? 'border-[#9EFF00] bg-[#9EFF00] text-black font-bold'
-                    : 'border-white/15 bg-[#0a0a0a] text-white/75 hover:border-white/40'
+                    ? 'border-[#9EFF00] bg-[#9EFF00] text-black'
+                    : 'border-white/15 bg-[#0a0a0a] text-white/80 hover:border-white/40'
                 }`}
               >
                 {sec.title}
@@ -169,10 +169,10 @@ export default function GalleryPage() {
             {visibleSections.map((sec) => (
               <div key={sec.id}>
                 <div className="mb-3">
-                  <h2 className="font-display text-lg sm:text-xl font-black text-white">
+                  <h2 className="font-heading text-lg sm:text-xl font-bold text-white">
                     {sec.title}
                   </h2>
-                  <p className="mt-0.5 text-xs sm:text-sm text-white/60">{sec.subtitle}</p>
+                  <p className="mt-0.5 text-sm text-white/65">{sec.subtitle}</p>
                 </div>
 
                 <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 md:gap-4">
@@ -194,12 +194,12 @@ export default function GalleryPage() {
                       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
                       <div className="absolute inset-x-4 bottom-4 flex items-end justify-between gap-3">
                         <div>
-                          <div className="font-display text-xs uppercase tracking-[0.2em] text-[#9EFF00]">
+                          <div className="font-heading text-sm font-semibold text-[#9EFF00]">
                             {item.label}
                           </div>
                           <p className="mt-1 text-xs sm:text-sm text-white/85">{item.caption}</p>
                         </div>
-                        <span className="hidden sm:inline font-display text-[10px] text-white/60 group-hover:text-[#9EFF00]">
+                        <span className="hidden sm:inline font-sans text-xs font-medium text-white/70 group-hover:text-[#9EFF00]">
                           ↗ View
                         </span>
                       </div>
@@ -239,10 +239,10 @@ export default function GalleryPage() {
                 className="max-h-[75vh] w-auto max-w-full rounded-xl border border-white/15 object-contain"
               />
               <div className="mt-4 text-center">
-                <div className="font-display text-xs uppercase tracking-[0.22em] text-[#9EFF00]">
+                <div className="font-heading text-sm font-semibold text-[#9EFF00]">
                   {preview.label}
                 </div>
-                <p className="mt-1 text-sm text-white/75">{preview.caption}</p>
+                <p className="mt-1 text-sm text-white/80">{preview.caption}</p>
               </div>
             </div>
           </motion.div>

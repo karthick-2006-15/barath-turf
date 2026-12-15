@@ -62,7 +62,11 @@ export default function AdminLogin() {
       );
       navigate('/admin/dashboard', { replace: true });
     } catch (err) {
-      setError(err.response?.data?.detail || 'Invalid email or password.');
+      if (!err.response) {
+        setError('Unable to reach server. Please check your connection and try again.');
+      } else {
+        setError(err.response?.data?.detail || 'Invalid email or password.');
+      }
     } finally {
       setLoading(false);
     }
@@ -94,19 +98,13 @@ export default function AdminLogin() {
             </div>
           </div>
 
-          <div
-            className="text-[10px] uppercase tracking-[0.35em] text-white/40 mb-2"
-            style={{ fontFamily: 'Orbitron, sans-serif' }}
-          >
+          <div className="font-sans text-xs font-medium tracking-wide text-white/60 mb-2">
             Apex Sports Arena · Admin App
           </div>
-          <h1
-            className="font-black leading-tight tracking-tight text-white text-2xl sm:text-3xl"
-            style={{ fontFamily: 'Orbitron, sans-serif' }}
-          >
-            Staff & Admin <span className="text-[#9EFF00]">Sign In</span>
+          <h1 className="font-heading font-bold leading-tight tracking-tight text-white text-2xl sm:text-3xl">
+            Staff &amp; Admin <span className="text-[#9EFF00]">Sign In</span>
           </h1>
-          <p className="text-white/55 text-xs sm:text-sm mt-2">
+          <p className="text-white/65 text-xs sm:text-sm mt-2">
             Role-based access for Owner, Arena Admin, and Venue Staff.
           </p>
         </div>
@@ -163,12 +161,12 @@ export default function AdminLogin() {
           <div>
             <label
               htmlFor="staff-email"
-              className="block text-[11px] uppercase tracking-wider text-white/55 mb-1.5"
+              className="block font-sans text-xs sm:text-sm font-medium text-white/80 mb-1.5"
             >
               Staff / Admin Email
             </label>
             <div className="relative">
-              <Mail className="w-4 h-4 text-white/35 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Mail className="w-4 h-4 text-white/40 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 id="staff-email"
                 type="email"
@@ -177,7 +175,7 @@ export default function AdminLogin() {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="admin@apexsportarena.online"
                 data-testid="staff-email-input"
-                className="w-full min-h-[44px] rounded-xl border border-white/15 bg-black/70 pl-10 pr-3.5 py-2.5 text-sm text-white placeholder-white/30 focus:outline-none focus:border-[#9EFF00]"
+                className="w-full min-h-[46px] rounded-xl border border-white/15 bg-black/70 pl-10 pr-3.5 py-2.5 font-sans text-base text-white placeholder-white/35 focus:outline-none focus:border-[#9EFF00]"
               />
             </div>
           </div>
@@ -185,12 +183,12 @@ export default function AdminLogin() {
           <div>
             <label
               htmlFor="staff-password"
-              className="block text-[11px] uppercase tracking-wider text-white/55 mb-1.5"
+              className="block font-sans text-xs sm:text-sm font-medium text-white/80 mb-1.5"
             >
               Password
             </label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-white/35 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Lock className="w-4 h-4 text-white/40 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 id="staff-password"
                 type="password"
@@ -199,7 +197,7 @@ export default function AdminLogin() {
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
                 data-testid="staff-password-input"
-                className="w-full min-h-[44px] rounded-xl border border-white/15 bg-black/70 pl-10 pr-3.5 py-2.5 text-sm text-white placeholder-white/30 focus:outline-none focus:border-[#9EFF00]"
+                className="w-full min-h-[46px] rounded-xl border border-white/15 bg-black/70 pl-10 pr-3.5 py-2.5 font-sans text-base text-white placeholder-white/35 focus:outline-none focus:border-[#9EFF00]"
               />
             </div>
           </div>
@@ -208,8 +206,7 @@ export default function AdminLogin() {
             type="submit"
             disabled={loading || !pwa.isOnline}
             data-testid="staff-login-btn"
-            className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#9EFF00] text-black px-5 py-3 text-xs sm:text-sm font-black uppercase tracking-wider hover:bg-[#b5ff47] transition-colors disabled:opacity-60"
-            style={{ fontFamily: 'Orbitron, sans-serif' }}
+            className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#9EFF00] text-black px-5 py-3 font-heading text-sm font-semibold hover:bg-[#b5ff47] transition-colors disabled:opacity-60"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
             {loading ? 'Signing In...' : 'Sign In with Credentials'}
@@ -218,7 +215,7 @@ export default function AdminLogin() {
 
         <div className="my-5 flex items-center gap-3">
           <div className="h-px flex-1 bg-white/10" />
-          <span className="text-[10px] uppercase tracking-widest text-white/35">or</span>
+          <span className="font-sans text-xs font-medium text-white/45">or</span>
           <div className="h-px flex-1 bg-white/10" />
         </div>
 
@@ -227,8 +224,7 @@ export default function AdminLogin() {
           onClick={handleLogin}
           disabled={!pwa.isOnline}
           data-testid="google-login-btn"
-          className="w-full min-h-[44px] inline-flex items-center justify-center gap-3 rounded-xl border border-white/15 bg-white text-black px-5 py-3 text-xs sm:text-sm font-bold hover:bg-[#9EFF00] transition-colors disabled:opacity-50"
-          style={{ fontFamily: 'Orbitron, sans-serif' }}
+          className="w-full min-h-[46px] inline-flex items-center justify-center gap-3 rounded-xl border border-white/15 bg-white text-black px-5 py-3 font-heading text-sm font-semibold hover:bg-[#9EFF00] transition-colors disabled:opacity-50"
         >
           <svg width="17" height="17" viewBox="0 0 24 24">
             <path fill="#4285F4" d="M22.5 12.3c0-.9-.1-1.5-.2-2.2H12v4.2h6.1c-.1 1-.8 2.6-2.3 3.6l3.4 2.6c2-1.9 3.3-4.6 3.3-8.2z"/>

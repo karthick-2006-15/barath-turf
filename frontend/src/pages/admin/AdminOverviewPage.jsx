@@ -158,7 +158,7 @@ export default function AdminOverviewPage() {
             onClick={() => setManualOpen(true)}
             disabled={!isOnline}
             data-testid="overview-create-manual-booking-btn"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#9EFF00] text-black px-3.5 py-2 text-xs font-black uppercase tracking-wider hover:bg-[#b8ff47] transition-colors disabled:opacity-45"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#9EFF00] text-black px-3.5 py-2 font-heading text-xs sm:text-sm font-semibold hover:bg-[#b8ff47] transition-colors disabled:opacity-45"
           >
             <PlusCircle className="w-3.5 h-3.5" />
             Create Manual Booking
@@ -230,15 +230,12 @@ export default function AdminOverviewPage() {
                   className="rounded-2xl border border-white/10 bg-[#0a0a0a] p-3.5 sm:p-4 flex flex-col justify-between gap-2"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] sm:text-[11px] uppercase tracking-wider text-white/55 font-medium leading-tight">
+                    <span className="font-sans text-xs text-white/65 font-medium leading-snug">
                       {item.label}
                     </span>
                     <Icon className={`w-4 h-4 shrink-0 ${item.tone}`} />
                   </div>
-                  <div
-                    className={`text-lg sm:text-xl font-black tracking-tight ${item.tone}`}
-                    style={{ fontFamily: 'Orbitron, sans-serif' }}
-                  >
+                  <div className={`font-heading text-lg sm:text-xl font-bold tabular-nums tracking-tight ${item.tone}`}>
                     {loading && !data ? '—' : item.value}
                   </div>
                 </div>
@@ -251,13 +248,10 @@ export default function AdminOverviewPage() {
             <div className="lg:col-span-2 rounded-2xl border border-white/10 bg-[#0a0a0a] p-4 sm:p-5">
               <div className="flex items-center justify-between mb-4">
                 <div>
-                  <h2
-                    className="text-sm font-bold text-white"
-                    style={{ fontFamily: 'Orbitron, sans-serif' }}
-                  >
-                    Revenue & Collections Trend
+                  <h2 className="font-heading text-base font-semibold text-white">
+                    Revenue &amp; Collections Trend
                   </h2>
-                  <p className="text-xs text-white/50">
+                  <p className="font-sans text-xs sm:text-sm text-white/60">
                     Online collected vs venue collected vs pending balance
                   </p>
                 </div>
@@ -293,13 +287,10 @@ export default function AdminOverviewPage() {
 
             <div className="rounded-2xl border border-white/10 bg-[#0a0a0a] p-4 sm:p-5 flex flex-col justify-between gap-4">
               <div>
-                <h2
-                  className="text-sm font-bold text-white mb-3"
-                  style={{ fontFamily: 'Orbitron, sans-serif' }}
-                >
+                <h2 className="font-heading text-base font-semibold text-white mb-3">
                   Quick Operations
                 </h2>
-                <div className="space-y-2.5">
+                <div className="space-y-2.5 font-sans">
                   <Link
                     to="/admin/bookings"
                     className="flex items-center justify-between rounded-xl border border-white/10 bg-black/60 px-3.5 py-3 text-xs font-medium text-white hover:border-[#9EFF00]/50 transition-colors"

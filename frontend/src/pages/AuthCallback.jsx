@@ -47,7 +47,7 @@ export default function AuthCallback() {
   return (
     <div className="min-h-screen bg-black flex flex-col items-center justify-center">
       <Loader className="animate-spin text-[#9EFF00]" size={32} />
-      <p className="mt-4 text-white/60 text-sm" style={{ fontFamily: 'Orbitron, sans-serif' }}>
+      <p className="mt-4 text-white/75 font-heading text-sm sm:text-base font-medium">
         {status}
       </p>
     </div>

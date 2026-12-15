@@ -46,16 +46,16 @@ export default function PricingPage() {
           {/* Header */}
           <div className="flex flex-col gap-3 border-b border-white/10 pb-4 md:pb-5 md:flex-row md:items-end md:justify-between">
             <div>
-              <div className="font-display text-[10px] uppercase tracking-[0.26em] text-[#9EFF00]">
+              <div className="font-sans text-xs font-medium text-[#9EFF00]">
                 Transparent Hourly Rates
               </div>
               <h1
-                className="mt-1.5 font-display font-black leading-[1.04] tracking-tight text-white"
+                className="mt-1.5 font-heading font-bold leading-[1.08] tracking-tight text-white"
                 style={{ fontSize: 'clamp(1.55rem, 3.4vw, 2.5rem)' }}
               >
                 Flat Rates. <span className="text-[#9EFF00]">Zero Surprises.</span>
               </h1>
-              <p className="mt-1.5 max-w-2xl text-xs sm:text-sm text-white/65">
+              <p className="mt-2 max-w-2xl text-sm text-white/70 leading-relaxed">
                 Every hourly slot includes football turf, cricket practice nets, 1,200-lux floodlights,
                 changing rooms, showers, and parking.
               </p>
@@ -64,7 +64,7 @@ export default function PricingPage() {
             <Link
               to="/book"
               data-testid="pricing-book-now-btn"
-              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-full bg-[#9EFF00] px-5 py-2.5 font-display text-xs font-bold uppercase tracking-[0.14em] text-black transition-transform hover:scale-[1.02]"
+              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-full bg-[#9EFF00] px-5 py-2.5 font-heading text-sm font-semibold text-black transition-transform hover:scale-[1.02]"
             >
               <span>Book Now</span>
               <ArrowRight size={14} aria-hidden="true" />
@@ -84,30 +84,30 @@ export default function PricingPage() {
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 min-h-[24px]">
-                    <span className="font-display text-[10px] uppercase tracking-[0.16em] text-white/60">
+                    <span className="font-sans text-xs font-medium text-white/60">
                       Per Hour
                     </span>
                     {tier.badge && (
-                      <span className="rounded-full border border-[#9EFF00]/60 bg-[#9EFF00]/10 px-2.5 py-0.5 font-display text-[9px] font-bold uppercase tracking-[0.14em] text-[#9EFF00]">
+                      <span className="rounded-full border border-[#9EFF00]/60 bg-[#9EFF00]/10 px-2.5 py-0.5 font-sans text-[11px] font-semibold text-[#9EFF00]">
                         {tier.badge}
                       </span>
                     )}
                   </div>
 
-                  <h2 className="mt-2.5 font-display text-lg font-black text-white">{tier.name}</h2>
-                  <p className="mt-0.5 text-xs text-white/60">{tier.schedule}</p>
+                  <h2 className="mt-2.5 font-heading text-lg font-bold text-white">{tier.name}</h2>
+                  <p className="mt-0.5 text-xs sm:text-sm text-white/60">{tier.schedule}</p>
 
-                  <div className="mt-4 flex items-baseline gap-1">
-                    <span className="font-display text-3xl font-black text-[#9EFF00]">
+                  <div className="mt-4 flex items-baseline gap-1.5">
+                    <span className="font-heading text-3xl font-bold tabular-nums text-[#9EFF00]">
                       ₹{tier.price}
                     </span>
-                    <span className="text-xs text-white/50">/ hour</span>
+                    <span className="text-xs text-white/55">/ hour</span>
                   </div>
 
-                  <div className="mt-4 space-y-1.5 border-t border-white/10 pt-3 text-xs">
+                  <div className="mt-4 space-y-1.5 border-t border-white/10 pt-3 text-xs sm:text-sm tabular-nums">
                     <div className="flex justify-between">
                       <span className="text-white/65">30% Advance online</span>
-                      <span className="font-bold text-white">₹{tier.advance}</span>
+                      <span className="font-heading font-semibold text-white">₹{tier.advance}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-white/65">70% Pay at venue</span>
@@ -118,7 +118,7 @@ export default function PricingPage() {
 
                 <Link
                   to="/book"
-                  className="mt-4 inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-full border border-white/20 bg-white/[0.03] px-4 py-2 font-display text-[10px] font-bold uppercase tracking-[0.14em] text-white transition-colors hover:border-[#9EFF00] hover:bg-[#9EFF00] hover:text-black"
+                  className="mt-4 inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-full border border-white/20 bg-white/[0.03] px-4 py-2 font-heading text-xs sm:text-sm font-semibold text-white transition-colors hover:border-[#9EFF00] hover:bg-[#9EFF00] hover:text-black"
                 >
                   <span>Select Slot</span>
                   <ArrowRight size={13} aria-hidden="true" />
@@ -130,8 +130,8 @@ export default function PricingPage() {
           {/* Payment Split & Policies */}
           <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2 md:gap-5">
             <div className="rounded-2xl border border-white/15 bg-[#080808] p-4 md:p-5">
-              <div className="flex items-center gap-2 font-display text-xs uppercase tracking-[0.18em] text-[#9EFF00]">
-                <ShieldCheck size={15} aria-hidden="true" />
+              <div className="flex items-center gap-2 font-heading text-sm font-semibold text-[#9EFF00]">
+                <ShieldCheck size={16} aria-hidden="true" />
                 <span>How Payment Works</span>
               </div>
               <ul className="mt-3 space-y-2.5 text-xs sm:text-sm text-white/75 leading-relaxed">
@@ -161,8 +161,8 @@ export default function PricingPage() {
             </div>
 
             <div className="rounded-2xl border border-white/15 bg-[#080808] p-4 md:p-5">
-              <div className="flex items-center gap-2 font-display text-xs uppercase tracking-[0.18em] text-[#9EFF00]">
-                <Clock size={15} aria-hidden="true" />
+              <div className="flex items-center gap-2 font-heading text-sm font-semibold text-[#9EFF00]">
+                <Clock size={16} aria-hidden="true" />
                 <span>Booking &amp; Cancellation Policy</span>
               </div>
               <ul className="mt-3 space-y-2.5 text-xs sm:text-sm text-white/75 leading-relaxed">

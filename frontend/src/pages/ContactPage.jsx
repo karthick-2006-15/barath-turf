@@ -51,23 +51,23 @@ export default function ContactPage() {
   };
 
   const inputCls =
-    'mt-1 w-full min-h-[44px] rounded-xl border border-white/15 bg-black px-3.5 py-2.5 text-sm sm:text-base text-white placeholder:text-white/35 focus:border-[#9EFF00] focus:outline-none transition-colors';
+    'mt-1.5 w-full min-h-[46px] rounded-xl border border-white/15 bg-black px-3.5 py-2.5 font-sans text-base text-white placeholder:text-white/40 focus:border-[#9EFF00] focus:outline-none transition-colors';
 
   return (
     <SiteLayout>
       <section className="py-7 md:py-12">
         <div className="apex-container">
           <div className="border-b border-white/10 pb-4 md:pb-5">
-            <div className="font-display text-[10px] uppercase tracking-[0.26em] text-[#9EFF00]">
+            <div className="font-sans text-xs font-medium text-[#9EFF00]">
               24/7 Arena Helpdesk
             </div>
             <h1
-              className="mt-1.5 font-display font-black leading-[1.04] tracking-tight text-white"
+              className="mt-1.5 font-heading font-bold leading-[1.08] tracking-tight text-white"
               style={{ fontSize: 'clamp(1.55rem, 3.4vw, 2.5rem)' }}
             >
               Contact <span className="text-[#9EFF00]">Apex</span>
             </h1>
-            <p className="mt-1.5 text-xs sm:text-sm text-white/65">
+            <p className="mt-2 text-sm text-white/70 leading-relaxed">
               Call us, message on WhatsApp, or send an enquiry directly below.
             </p>
           </div>
@@ -82,15 +82,15 @@ export default function ContactPage() {
                 <div className="flex items-center gap-3">
                   <Phone size={18} className="text-[#9EFF00] shrink-0" aria-hidden="true" />
                   <div>
-                    <div className="font-display text-[9px] uppercase tracking-[0.2em] text-white/50">
+                    <div className="font-sans text-xs font-medium text-white/60">
                       Phone
                     </div>
-                    <div className="font-display text-base font-bold text-white">
+                    <div className="font-heading text-base font-bold tabular-nums text-white">
                       +91 93619 32501
                     </div>
                   </div>
                 </div>
-                <span className="text-xs text-[#9EFF00]">Call ↗</span>
+                <span className="font-heading text-xs font-semibold text-[#9EFF00]">Call ↗</span>
               </a>
 
               <a
@@ -102,34 +102,34 @@ export default function ContactPage() {
                 <div className="flex items-center gap-3">
                   <MessageCircle size={18} className="text-[#9EFF00] shrink-0" aria-hidden="true" />
                   <div>
-                    <div className="font-display text-[9px] uppercase tracking-[0.2em] text-white/50">
+                    <div className="font-sans text-xs font-medium text-white/60">
                       WhatsApp
                     </div>
-                    <div className="font-display text-base font-bold text-white">
+                    <div className="font-heading text-base font-bold text-white">
                       Chat on WhatsApp
                     </div>
                   </div>
                 </div>
-                <span className="text-xs text-[#9EFF00]">Open →</span>
+                <span className="font-heading text-xs font-semibold text-[#9EFF00]">Open →</span>
               </a>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="rounded-2xl border border-white/15 bg-[#080808] p-4">
                   <MapPin size={16} className="text-[#9EFF00]" aria-hidden="true" />
-                  <div className="mt-1.5 font-display text-[9px] uppercase tracking-[0.2em] text-white/50">
+                  <div className="mt-1.5 font-sans text-xs font-medium text-white/60">
                     Address
                   </div>
-                  <div className="mt-0.5 font-display text-xs sm:text-sm font-bold text-white leading-snug">
+                  <div className="mt-0.5 font-sans text-sm font-medium text-white leading-relaxed">
                     Maragatham Street, Guduvancheri, Maraimalai Nagar, Tamil Nadu 603202
                   </div>
                 </div>
 
                 <div className="rounded-2xl border border-white/15 bg-[#080808] p-4">
                   <Clock size={16} className="text-[#9EFF00]" aria-hidden="true" />
-                  <div className="mt-1.5 font-display text-[9px] uppercase tracking-[0.2em] text-white/50">
+                  <div className="mt-1.5 font-sans text-xs font-medium text-white/60">
                     Operating Hours
                   </div>
-                  <div className="mt-0.5 font-display text-sm font-bold text-white">
+                  <div className="mt-0.5 font-heading text-sm sm:text-base font-bold text-white">
                     Open 24/7 · All Days
                   </div>
                 </div>
@@ -171,23 +171,23 @@ export default function ContactPage() {
                       <span className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#9EFF00]/60 bg-[#9EFF00]/15 text-[#9EFF00] shadow-[0_0_24px_rgba(158,255,0,0.22)] transition-transform group-hover:scale-105">
                         <MapPin size={20} aria-hidden="true" />
                       </span>
-                      <div className="font-display text-xs sm:text-sm font-bold uppercase tracking-[0.16em] text-white">
+                      <div className="font-heading text-sm font-bold text-white">
                         Apex Sports Arena
                       </div>
-                      <div className="max-w-xs text-[11px] text-white/65 leading-snug">
+                      <div className="max-w-xs text-xs text-white/70 leading-snug">
                         Tap to open verified Google Maps pin &amp; turn-by-turn directions
                       </div>
                     </div>
                   </a>
                 )}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-white/10 px-4 py-3 text-xs">
-                  <span className="text-white/75">{APEX_ADDRESS_SHORT}</span>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-white/10 px-4 py-3 text-xs sm:text-sm">
+                  <span className="text-white/80">{APEX_ADDRESS_SHORT}</span>
                   <a
                     href={directionsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     data-testid="contact-directions-link"
-                    className="inline-flex min-h-[44px] w-full sm:w-auto shrink-0 whitespace-nowrap items-center justify-center gap-2 rounded-full border border-[#9EFF00]/60 bg-[#9EFF00]/10 px-4 py-2 font-display text-[11px] font-bold uppercase tracking-[0.14em] text-[#9EFF00] transition-colors hover:bg-[#9EFF00] hover:text-black"
+                    className="inline-flex min-h-[44px] w-full sm:w-auto shrink-0 whitespace-nowrap items-center justify-center gap-2 rounded-full border border-[#9EFF00]/60 bg-[#9EFF00]/10 px-4 py-2 font-heading text-xs sm:text-sm font-semibold text-[#9EFF00] transition-colors hover:bg-[#9EFF00] hover:text-black"
                   >
                     <span>Get Directions</span>
                     <ExternalLink size={13} aria-hidden="true" />
@@ -202,7 +202,7 @@ export default function ContactPage() {
                 onSubmit={handleSubmit}
                 className="rounded-2xl border border-white/15 bg-[#080808] p-4 md:p-5"
               >
-                <div className="font-display text-[10px] uppercase tracking-[0.24em] text-[#9EFF00] mb-4">
+                <div className="font-heading text-sm font-semibold text-[#9EFF00] mb-4">
                   Send an Enquiry
                 </div>
 
@@ -210,7 +210,7 @@ export default function ContactPage() {
                   <div>
                     <label
                       htmlFor="contact-name"
-                      className="block font-display text-[10px] uppercase tracking-[0.22em] text-white/65"
+                      className="block font-sans text-xs sm:text-sm font-medium text-white/85"
                     >
                       Your Name *
                     </label>
@@ -230,7 +230,7 @@ export default function ContactPage() {
                   <div>
                     <label
                       htmlFor="contact-phone"
-                      className="block font-display text-[10px] uppercase tracking-[0.22em] text-white/65"
+                      className="block font-sans text-xs sm:text-sm font-medium text-white/85"
                     >
                       Mobile Number *
                     </label>
@@ -251,7 +251,7 @@ export default function ContactPage() {
                   <div>
                     <label
                       htmlFor="contact-subject"
-                      className="block font-display text-[10px] uppercase tracking-[0.22em] text-white/65"
+                      className="block font-sans text-xs sm:text-sm font-medium text-white/85"
                     >
                       Subject (Optional)
                     </label>
@@ -268,7 +268,7 @@ export default function ContactPage() {
                   <div>
                     <label
                       htmlFor="contact-message"
-                      className="block font-display text-[10px] uppercase tracking-[0.22em] text-white/65"
+                      className="block font-sans text-xs sm:text-sm font-medium text-white/85"
                     >
                       Message *
                     </label>
@@ -300,7 +300,7 @@ export default function ContactPage() {
                     type="submit"
                     disabled={submitting || submitted}
                     data-testid="send-message-btn"
-                    className="min-h-[48px] flex-1 rounded-full bg-[#9EFF00] px-6 py-3 font-display text-xs font-bold uppercase tracking-[0.14em] text-black disabled:opacity-50"
+                    className="min-h-[48px] flex-1 rounded-full bg-[#9EFF00] px-6 py-3 font-heading text-sm font-semibold text-black disabled:opacity-50"
                   >
                     {submitting ? 'Sending…' : submitted ? '✓ Sent' : 'Send Message'}
                   </button>
@@ -308,7 +308,7 @@ export default function ContactPage() {
                     type="button"
                     onClick={handleWhatsApp}
                     data-testid="whatsapp-btn"
-                    className="min-h-[48px] flex-1 rounded-full border border-white/25 px-6 py-3 font-display text-xs font-bold uppercase tracking-[0.14em] text-white hover:border-[#9EFF00] hover:text-[#9EFF00]"
+                    className="min-h-[48px] flex-1 rounded-full border border-white/25 px-6 py-3 font-heading text-sm font-semibold text-white hover:border-[#9EFF00] hover:text-[#9EFF00]"
                   >
                     WhatsApp Instead
                   </button>

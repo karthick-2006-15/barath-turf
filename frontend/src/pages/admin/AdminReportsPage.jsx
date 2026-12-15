@@ -105,7 +105,7 @@ export default function AdminReportsPage() {
             type="button"
             onClick={handleDownloadCsv}
             data-testid="download-csv-btn"
-            className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl bg-[#9EFF00] text-black px-3.5 text-xs font-black uppercase tracking-wider hover:bg-[#b5ff47]"
+            className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl bg-[#9EFF00] text-black px-4 text-xs sm:text-sm font-semibold hover:bg-[#b5ff47]"
           >
             <Download className="w-3.5 h-3.5" />
             Export CSV
@@ -113,7 +113,7 @@ export default function AdminReportsPage() {
           <button
             type="button"
             onClick={fetchReport}
-            className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 text-xs text-white"
+            className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 text-xs text-white"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           </button>
@@ -128,8 +128,8 @@ export default function AdminReportsPage() {
               key={r}
               type="button"
               onClick={() => setRange(r)}
-              className={`min-h-[36px] rounded-lg px-3.5 text-xs font-semibold capitalize ${
-                range === r ? 'bg-[#9EFF00] text-black' : 'bg-white/5 text-white/70 hover:text-white'
+              className={`min-h-[38px] rounded-lg px-3.5 text-xs sm:text-sm font-semibold capitalize ${
+                range === r ? 'bg-[#9EFF00] text-black' : 'bg-white/5 text-white/75 hover:text-white'
               }`}
             >
               {r}
@@ -142,14 +142,14 @@ export default function AdminReportsPage() {
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="rounded-lg border border-white/15 bg-black px-2.5 py-1.5 text-xs text-white"
+                className="rounded-lg border border-white/15 bg-black px-2.5 py-1.5 text-sm text-white"
               />
-              <span className="text-xs text-white/40">to</span>
+              <span className="text-xs text-white/50">to</span>
               <input
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="rounded-lg border border-white/15 bg-black px-2.5 py-1.5 text-xs text-white"
+                className="rounded-lg border border-white/15 bg-black px-2.5 py-1.5 text-sm text-white"
               />
             </div>
           )}
@@ -157,7 +157,7 @@ export default function AdminReportsPage() {
           <select
             value={method}
             onChange={(e) => setMethod(e.target.value)}
-            className="min-h-[36px] rounded-lg border border-white/15 bg-black px-3 text-xs text-white ml-auto"
+            className="min-h-[38px] rounded-lg border border-white/15 bg-black px-3 py-1.5 leading-normal text-sm text-white ml-auto"
           >
             <option value="">All Payment Methods</option>
             <option value="RAZORPAY">Razorpay Online</option>
@@ -170,7 +170,7 @@ export default function AdminReportsPage() {
           <select
             value={bookingStatus}
             onChange={(e) => setBookingStatus(e.target.value)}
-            className="min-h-[36px] rounded-lg border border-white/15 bg-black px-3 text-xs text-white"
+            className="min-h-[38px] rounded-lg border border-white/15 bg-black px-3 py-1.5 leading-normal text-sm text-white"
           >
             <option value="">All Booking Statuses</option>
             <option value="CONFIRMED">Confirmed</option>
@@ -179,7 +179,7 @@ export default function AdminReportsPage() {
         </div>
 
         {error && (
-          <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300">
+          <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
             {error}
           </div>
         )}
@@ -191,10 +191,9 @@ export default function AdminReportsPage() {
               key={c.label}
               className="rounded-2xl border border-white/10 bg-[#0a0a0a] p-4 flex flex-col gap-1.5"
             >
-              <span className="text-[11px] uppercase tracking-wider text-white/50">{c.label}</span>
+              <span className="text-xs font-medium text-white/60">{c.label}</span>
               <span
-                className={`text-lg sm:text-xl font-black ${c.tone}`}
-                style={{ fontFamily: 'Orbitron, sans-serif' }}
+                className={`font-heading text-xl sm:text-2xl font-bold tabular-nums ${c.tone}`}
               >
                 {loading && !report ? '—' : c.value}
               </span>
@@ -204,13 +203,10 @@ export default function AdminReportsPage() {
 
         {/* Trend Chart */}
         <div className="rounded-2xl border border-white/10 bg-[#0a0a0a] p-4 sm:p-5">
-          <h2
-            className="text-sm font-bold text-white mb-1"
-            style={{ fontFamily: 'Orbitron, sans-serif' }}
-          >
+          <h2 className="font-heading text-base font-semibold text-white mb-1">
             Daily Cashflow & Outstanding Trend
           </h2>
-          <p className="text-xs text-white/50 mb-4">
+          <p className="text-xs sm:text-sm text-white/60 mb-4">
             Unpaid balances remain tracked separately from collected revenue.
           </p>
           <div className="h-64 w-full">
@@ -246,16 +242,13 @@ export default function AdminReportsPage() {
         {report?.staff_collections?.length > 0 && (
           <div className="rounded-2xl border border-white/10 bg-[#0a0a0a] overflow-x-auto">
             <div className="px-4 py-3 border-b border-white/10">
-              <h2
-                className="text-xs sm:text-sm font-bold text-white uppercase tracking-wider"
-                style={{ fontFamily: 'Orbitron, sans-serif' }}
-              >
+              <h2 className="font-heading text-sm sm:text-base font-semibold text-white">
                 Staff-Wise Offline Collections
               </h2>
             </div>
-            <table className="w-full text-left min-w-[600px] text-xs">
+            <table className="w-full text-left min-w-[600px] text-xs sm:text-sm">
               <thead>
-                <tr className="border-b border-white/10 text-[10px] uppercase tracking-wider text-white/45 bg-black/50">
+                <tr className="border-b border-white/10 text-xs font-medium text-white/60 bg-black/50">
                   <th className="py-2.5 px-4">Staff Member</th>
                   <th className="py-2.5 px-4">Role</th>
                   <th className="py-2.5 px-4 text-right">Cash</th>
@@ -269,12 +262,12 @@ export default function AdminReportsPage() {
                 {report.staff_collections.map((st) => (
                   <tr key={st.user_id} className="hover:bg-white/[0.02]">
                     <td className="py-3 px-4 font-semibold text-white">{st.name}</td>
-                    <td className="py-3 px-4 text-white/60">{st.role}</td>
-                    <td className="py-3 px-4 text-right text-emerald-300">{formatINR(st.cash)}</td>
-                    <td className="py-3 px-4 text-right text-cyan-300">{formatINR(st.upi)}</td>
-                    <td className="py-3 px-4 text-right text-sky-300">{formatINR((st.card || 0) + (st.other || 0))}</td>
-                    <td className="py-3 px-4 text-right text-white/70">{st.count}</td>
-                    <td className="py-3 px-4 text-right font-black text-[#9EFF00]">{formatINR(st.total)}</td>
+                    <td className="py-3 px-4 text-white/65">{st.role}</td>
+                    <td className="py-3 px-4 text-right tabular-nums text-emerald-300">{formatINR(st.cash)}</td>
+                    <td className="py-3 px-4 text-right tabular-nums text-cyan-300">{formatINR(st.upi)}</td>
+                    <td className="py-3 px-4 text-right tabular-nums text-sky-300">{formatINR((st.card || 0) + (st.other || 0))}</td>
+                    <td className="py-3 px-4 text-right tabular-nums text-white/75">{st.count}</td>
+                    <td className="py-3 px-4 text-right tabular-nums font-bold text-[#9EFF00]">{formatINR(st.total)}</td>
                   </tr>
                 ))}
               </tbody>

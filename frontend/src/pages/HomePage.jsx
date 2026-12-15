@@ -163,17 +163,17 @@ export default function HomePage() {
         <div className="apex-container">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
             <div>
-              <div className="font-display text-[10px] uppercase tracking-[0.24em] text-[#9EFF00]">
+              <div className="font-sans text-xs font-medium tracking-wide text-[#9EFF00]">
                 Live Availability · Instant Booking
               </div>
               <h2
-                className="mt-0.5 font-display font-black leading-[1.06] tracking-tight text-white"
+                className="mt-0.5 font-heading font-bold leading-[1.15] tracking-tight text-white"
                 style={{ fontSize: 'clamp(1.25rem, 2.4vw, 1.85rem)' }}
               >
                 Pick Your Date &amp; <span className="text-[#9EFF00]">Lock Slots</span>
               </h2>
             </div>
-            <span className="text-xs text-white/55">
+            <span className="text-xs sm:text-sm text-white/65">
               Select 1 or more hourly slots to proceed
             </span>
           </div>
@@ -182,13 +182,13 @@ export default function HomePage() {
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#9EFF00]/45 bg-[#9EFF00]/10 p-3.5 text-sm">
               <div className="text-white/90">
                 Recent booking in progress:{' '}
-                <span className="font-mono font-bold text-[#9EFF00]">{pendingBookingId}</span>
+                <span className="font-heading font-bold tabular-nums text-[#9EFF00]">{pendingBookingId}</span>
               </div>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => navigate(`/booking-confirmation/${pendingBookingId}`)}
-                  className="min-h-[40px] rounded-full bg-[#9EFF00] px-4 py-1.5 font-display text-[10px] font-bold uppercase tracking-[0.14em] text-black"
+                  className="min-h-[40px] rounded-full bg-[#9EFF00] px-4 py-1.5 font-heading text-xs font-semibold text-black"
                 >
                   Check Status
                 </button>
@@ -253,11 +253,11 @@ export default function HomePage() {
 
               {/* Mobile inline summary & payment option selector */}
               <div className="md:hidden rounded-2xl border border-white/15 bg-[#0a0a0a] p-3.5 space-y-3">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-display text-[10px] uppercase tracking-[0.18em] text-[#9EFF00]">
+                <div className="flex items-center justify-between text-xs sm:text-sm">
+                  <span className="font-heading text-xs font-semibold text-[#9EFF00]">
                     Payment Option Preview
                   </span>
-                  <span className="font-display font-bold text-white">
+                  <span className="font-heading text-sm font-bold tabular-nums text-white">
                     Total ₹{totalAmount}
                   </span>
                 </div>
@@ -265,30 +265,30 @@ export default function HomePage() {
                   <button
                     type="button"
                     onClick={() => setPaymentOption('ADVANCE')}
-                    className={`min-h-[42px] rounded-xl border px-3 py-2 text-left transition-colors ${
+                    className={`min-h-[44px] rounded-xl border px-3 py-2 text-left transition-colors ${
                       paymentOption === 'ADVANCE'
                         ? 'border-[#9EFF00] bg-[#9EFF00]/15 text-white'
-                        : 'border-white/10 bg-black/60 text-white/65'
+                        : 'border-white/10 bg-black/60 text-white/70'
                     }`}
                   >
-                    <div className="font-display text-[10px] font-bold uppercase text-[#9EFF00]">
+                    <div className="font-sans text-xs font-medium text-[#9EFF00]">
                       {advancePercent}% Advance
                     </div>
-                    <div className="text-xs font-semibold">Pay ₹{advanceAmount}</div>
+                    <div className="font-heading text-sm font-bold tabular-nums">Pay ₹{advanceAmount}</div>
                   </button>
                   <button
                     type="button"
                     onClick={() => setPaymentOption('FULL')}
-                    className={`min-h-[42px] rounded-xl border px-3 py-2 text-left transition-colors ${
+                    className={`min-h-[44px] rounded-xl border px-3 py-2 text-left transition-colors ${
                       paymentOption === 'FULL'
                         ? 'border-[#9EFF00] bg-[#9EFF00]/15 text-white'
-                        : 'border-white/10 bg-black/60 text-white/65'
+                        : 'border-white/10 bg-black/60 text-white/70'
                     }`}
                   >
-                    <div className="font-display text-[10px] font-bold uppercase text-[#9EFF00]">
+                    <div className="font-sans text-xs font-medium text-[#9EFF00]">
                       100% Full Pay
                     </div>
-                    <div className="text-xs font-semibold">Pay ₹{totalAmount}</div>
+                    <div className="font-heading text-sm font-bold tabular-nums">Pay ₹{totalAmount}</div>
                   </button>
                 </div>
               </div>
@@ -298,27 +298,27 @@ export default function HomePage() {
             <aside className="hidden md:block md:col-span-4">
               <div className="sticky top-[70px] rounded-2xl border border-white/15 bg-[#0a0a0a] p-4 md:p-5">
                 <div className="flex items-center justify-between border-b border-white/10 pb-3">
-                  <span className="font-display text-[11px] uppercase tracking-[0.22em] text-[#9EFF00]">
+                  <span className="font-heading text-sm font-semibold text-[#9EFF00]">
                     Booking Summary
                   </span>
-                  <span className="text-xs text-white/55">
+                  <span className="text-xs font-medium text-white/60">
                     {isWeekend ? 'Weekend Rates' : 'Weekday Rates'}
                   </span>
                 </div>
 
-                <div className="mt-3 flex justify-between text-xs sm:text-sm">
-                  <span className="text-white/55">Date</span>
-                  <span className="font-semibold text-white">
+                <div className="mt-3 flex justify-between text-sm">
+                  <span className="text-white/65">Date</span>
+                  <span className="font-heading font-semibold tabular-nums text-white">
                     {format(selectedDate, 'EEE, dd MMM yyyy')}
                   </span>
                 </div>
 
                 <div className="mt-3 border-t border-white/10 pt-3">
-                  <div className="font-display text-[10px] uppercase tracking-[0.2em] text-white/50 mb-2">
+                  <div className="font-sans text-xs font-medium text-white/60 mb-2">
                     Selected Slots ({selectedSlots.length})
                   </div>
                   {selectedSlots.length === 0 ? (
-                    <p className="rounded-xl border border-dashed border-white/15 p-3 text-center text-xs text-white/50">
+                    <p className="rounded-xl border border-dashed border-white/15 p-3 text-center text-xs text-white/55">
                       Tap any available slot to preview totals and continue.
                     </p>
                   ) : (
@@ -328,9 +328,9 @@ export default function HomePage() {
                           key={s.id}
                           className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-black px-3 py-1.5"
                         >
-                          <span className="text-xs text-white/90">{s.time}</span>
+                          <span className="text-xs font-medium tabular-nums text-white/90">{s.time}</span>
                           <div className="flex items-center gap-2 shrink-0">
-                            <span className="font-semibold text-[#9EFF00]">₹{s.price}</span>
+                            <span className="font-heading text-sm font-bold tabular-nums text-[#9EFF00]">₹{s.price}</span>
                             <button
                               type="button"
                               onClick={() => toggleSlot(s)}
@@ -348,7 +348,7 @@ export default function HomePage() {
 
                 {/* Flexible Payment Option Toggle */}
                 <div className="mt-3.5 border-t border-white/10 pt-3">
-                  <div className="font-display text-[10px] uppercase tracking-[0.18em] text-white/50 mb-2">
+                  <div className="font-sans text-xs font-medium text-white/60 mb-2">
                     Payment Plan
                   </div>
                   <div className="grid grid-cols-2 gap-2">
@@ -356,66 +356,66 @@ export default function HomePage() {
                       type="button"
                       onClick={() => setPaymentOption('ADVANCE')}
                       data-testid="home-option-advance"
-                      className={`min-h-[40px] rounded-xl border px-2.5 py-2 text-left transition-colors ${
+                      className={`min-h-[44px] rounded-xl border px-2.5 py-2 text-left transition-colors ${
                         paymentOption === 'ADVANCE'
                           ? 'border-[#9EFF00] bg-[#9EFF00]/15 text-white'
-                          : 'border-white/10 bg-black/60 text-white/65 hover:border-white/30'
+                          : 'border-white/10 bg-black/60 text-white/70 hover:border-white/30'
                       }`}
                     >
-                      <div className="font-display text-[10px] font-bold uppercase text-[#9EFF00]">
+                      <div className="font-sans text-xs font-medium text-[#9EFF00]">
                         {advancePercent}% Advance
                       </div>
-                      <div className="text-[11px] font-semibold">Pay ₹{advanceAmount}</div>
+                      <div className="font-heading text-sm font-bold tabular-nums">Pay ₹{advanceAmount}</div>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => setPaymentOption('FULL')}
                       data-testid="home-option-full"
-                      className={`min-h-[40px] rounded-xl border px-2.5 py-2 text-left transition-colors ${
+                      className={`min-h-[44px] rounded-xl border px-2.5 py-2 text-left transition-colors ${
                         paymentOption === 'FULL'
                           ? 'border-[#9EFF00] bg-[#9EFF00]/15 text-white'
-                          : 'border-white/10 bg-black/60 text-white/65 hover:border-white/30'
+                          : 'border-white/10 bg-black/60 text-white/70 hover:border-white/30'
                       }`}
                     >
-                      <div className="font-display text-[10px] font-bold uppercase text-[#9EFF00]">
+                      <div className="font-sans text-xs font-medium text-[#9EFF00]">
                         100% Full
                       </div>
-                      <div className="text-[11px] font-semibold">Pay ₹{totalAmount}</div>
+                      <div className="font-heading text-sm font-bold tabular-nums">Pay ₹{totalAmount}</div>
                     </button>
                   </div>
                 </div>
 
                 <div className="mt-3.5 border-t border-white/10 pt-3.5">
                   <div className="flex items-baseline justify-between">
-                    <span className="text-xs uppercase tracking-[0.16em] text-white/55 font-display">
+                    <span className="font-sans text-sm font-medium text-white/70">
                       Total Amount
                     </span>
                     <span
                       data-testid="home-total-amount"
-                      className="font-display text-2xl font-black text-white"
+                      className="font-heading text-2xl font-bold tabular-nums text-white"
                     >
                       ₹{totalAmount}
                     </span>
                   </div>
 
-                  <div className="mt-2.5 rounded-xl border border-[#9EFF00]/40 bg-[#9EFF00]/10 p-3 space-y-1 text-xs">
+                  <div className="mt-2.5 rounded-xl border border-[#9EFF00]/40 bg-[#9EFF00]/10 p-3 space-y-1.5 text-sm">
                     <div className="flex justify-between">
-                      <span className="text-white/85">
+                      <span className="text-white/90">
                         {paymentOption === 'FULL'
                           ? 'Pay online (100% full)'
                           : `Pay online (${advancePercent}% advance)`}
                       </span>
                       <span
                         data-testid="home-advance-amount"
-                        className="font-display font-bold text-[#9EFF00]"
+                        className="font-heading font-bold tabular-nums text-[#9EFF00]"
                       >
                         ₹{payableOnlineAmount}
                       </span>
                     </div>
-                    <div className="flex justify-between text-white/60">
+                    <div className="flex justify-between text-xs sm:text-sm text-white/70">
                       <span>Pay at venue</span>
-                      <span data-testid="home-balance-amount">₹{balanceAmount}</span>
+                      <span data-testid="home-balance-amount" className="font-medium tabular-nums">₹{balanceAmount}</span>
                     </div>
                   </div>
 
@@ -424,14 +424,14 @@ export default function HomePage() {
                     onClick={handleBookSelectedSlots}
                     disabled={selectedSlots.length === 0}
                     data-testid="book-selected-slots-btn"
-                    className="mt-4 flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-[#9EFF00] px-5 py-3 font-display text-xs font-bold uppercase tracking-[0.14em] text-black transition-transform hover:scale-[1.01] disabled:bg-white/15 disabled:text-white/40 disabled:cursor-not-allowed"
+                    className="mt-4 flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-[#9EFF00] px-5 py-3 font-heading text-sm font-semibold text-black transition-transform hover:scale-[1.01] disabled:bg-white/15 disabled:text-white/40 disabled:cursor-not-allowed"
                   >
                     <span>Book Selected Slots</span>
                     <ArrowRight size={14} aria-hidden="true" />
                   </button>
 
-                  <p className="mt-2.5 flex items-center justify-center gap-1.5 text-[10px] uppercase tracking-[0.14em] text-white/45 font-display">
-                    <ShieldCheck size={12} className="text-[#9EFF00]" aria-hidden="true" />
+                  <p className="mt-2.5 flex items-center justify-center gap-1.5 font-sans text-xs text-white/55">
+                    <ShieldCheck size={13} className="text-[#9EFF00]" aria-hidden="true" />
                     <span>Razorpay Checkout · Instant Confirm</span>
                   </p>
                 </div>

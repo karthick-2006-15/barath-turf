@@ -46,6 +46,26 @@ export default function BookingDetailsDrawer({ bookingId, onClose, onUpdated }) 
 
   const b = data?.booking;
   const history = data?.payment_history || [];
+  const breakdown = data?.payment_breakdown || {
+    total_amount: b?.total_amount ?? 0,
+    online_advance_paid: b?.online_amount_paid ?? 0,
+    cash_collected: history
+      .filter((t) => ['VENUE_BALANCE', 'MANUAL_COLLECTION'].includes(t.payment_type) && t.method === 'CASH')
+      .reduce((s, t) => s + Number(t.amount || 0), 0),
+    upi_collected: history
+      .filter((t) => ['VENUE_BALANCE', 'MANUAL_COLLECTION'].includes(t.payment_type) && t.method === 'UPI')
+      .reduce((s, t) => s + Number(t.amount || 0), 0),
+    other_venue_collected: history
+      .filter(
+        (t) =>
+          ['VENUE_BALANCE', 'MANUAL_COLLECTION'].includes(t.payment_type) &&
+          !['CASH', 'UPI'].includes(t.method)
+      )
+      .reduce((s, t) => s + Number(t.amount || 0), 0),
+    total_collected: b?.amount_paid_total ?? (Number(b?.online_amount_paid || 0) + Number(b?.venue_amount_collected || 0)),
+    outstanding_balance: b?.remaining_balance ?? 0,
+    payment_status: b?.settlement_status || b?.payment_status || 'PENDING',
+  };
 
   const downloadReceipt = () => {
     if (!b) return;
@@ -94,14 +114,11 @@ export default function BookingDetailsDrawer({ bookingId, onClose, onUpdated }) 
       >
         <div className="flex items-start justify-between gap-3 pb-4 border-b border-white/10">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-[#9EFF00] font-semibold">
+            <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#9EFF00]">
               <Receipt className="w-3.5 h-3.5" />
               Booking Details &amp; Ledger
             </div>
-            <h2
-              className="text-lg font-black text-white mt-1"
-              style={{ fontFamily: 'Orbitron, sans-serif' }}
-            >
+            <h2 className="font-heading text-xl font-bold tabular-nums text-white mt-1">
               {bookingId}
             </h2>
           </div>
@@ -171,29 +188,54 @@ export default function BookingDetailsDrawer({ bookingId, onClose, onUpdated }) 
               )}
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              <div className="rounded-xl border border-white/10 bg-black/60 p-3">
-                <div className="text-[10px] uppercase text-white/45">Total</div>
-                <div className="text-sm font-black text-white mt-0.5">{formatINR(b.total_amount)}</div>
+            <div className="rounded-2xl border border-white/10 bg-black/60 p-4 space-y-3" data-testid="drawer-payment-breakdown">
+              <div className="flex items-center justify-between text-xs font-semibold text-white/75">
+                <span>Payment Breakdown</span>
+                <span className="text-[#9EFF00]">{breakdown.payment_status}</span>
               </div>
-              <div className="rounded-xl border border-white/10 bg-black/60 p-3">
-                <div className="text-[10px] uppercase text-white/45">Online</div>
-                <div className="text-sm font-bold text-emerald-400 mt-0.5">
-                  {formatINR(b.online_amount_paid || 0)}
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                <div className="rounded-xl border border-white/10 bg-[#0d0d0d] p-2.5">
+                  <div className="text-[11px] font-medium text-white/55">Total Amount</div>
+                  <div className="font-heading text-sm sm:text-base font-bold tabular-nums text-white mt-0.5">
+                    {formatINR(breakdown.total_amount)}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-white/10 bg-[#0d0d0d] p-2.5">
+                  <div className="text-[11px] font-medium text-white/55">Razorpay Advance</div>
+                  <div className="font-heading text-sm sm:text-base font-bold tabular-nums text-emerald-400 mt-0.5">
+                    {formatINR(breakdown.online_advance_paid)}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-white/10 bg-[#0d0d0d] p-2.5">
+                  <div className="text-[11px] font-medium text-white/55">Cash Collected</div>
+                  <div className="font-heading text-sm sm:text-base font-bold tabular-nums text-[#9EFF00] mt-0.5">
+                    {formatINR(breakdown.cash_collected)}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-white/10 bg-[#0d0d0d] p-2.5">
+                  <div className="text-[11px] font-medium text-white/55">UPI Collected</div>
+                  <div className="font-heading text-sm sm:text-base font-bold tabular-nums text-cyan-300 mt-0.5">
+                    {formatINR(breakdown.upi_collected)}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-white/10 bg-[#0d0d0d] p-2.5">
+                  <div className="text-[11px] font-medium text-white/55">Total Collected</div>
+                  <div className="font-heading text-sm sm:text-base font-bold tabular-nums text-white mt-0.5">
+                    {formatINR(breakdown.total_collected)}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-[#9EFF00]/30 bg-[#9EFF00]/10 p-2.5">
+                  <div className="text-[11px] font-medium text-[#9EFF00]">Outstanding</div>
+                  <div className="font-heading text-sm sm:text-base font-bold tabular-nums text-[#9EFF00] mt-0.5">
+                    {formatINR(breakdown.outstanding_balance)}
+                  </div>
                 </div>
               </div>
-              <div className="rounded-xl border border-white/10 bg-black/60 p-3">
-                <div className="text-[10px] uppercase text-white/45">Venue</div>
-                <div className="text-sm font-bold text-sky-400 mt-0.5">
-                  {formatINR(b.venue_amount_collected || 0)}
+              {Number(breakdown.other_venue_collected || 0) > 0 && (
+                <div className="text-xs text-white/60">
+                  Card / Other venue collections: {formatINR(breakdown.other_venue_collected)}
                 </div>
-              </div>
-              <div className="rounded-xl border border-[#9EFF00]/30 bg-[#9EFF00]/10 p-3">
-                <div className="text-[10px] uppercase text-[#9EFF00]">Balance</div>
-                <div className="text-sm font-black text-[#9EFF00] mt-0.5">
-                  {formatINR(b.remaining_balance ?? 0)}
-                </div>
-              </div>
+              )}
             </div>
 
             <div className="flex flex-wrap gap-2">
@@ -202,7 +244,7 @@ export default function BookingDetailsDrawer({ bookingId, onClose, onUpdated }) 
                   type="button"
                   onClick={() => setCollectOpen(true)}
                   data-testid="drawer-collect-payment-btn"
-                  className="flex-1 min-h-[42px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#9EFF00] text-black px-4 text-xs font-black uppercase tracking-wider hover:bg-[#b8ff47]"
+                  className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#9EFF00] text-black px-4 text-xs sm:text-sm font-semibold hover:bg-[#b8ff47]"
                 >
                   <Wallet className="w-4 h-4" />
                   Collect Payment / Add Collection

@@ -32,7 +32,7 @@ function RouteFallback() {
   return (
     <div className="min-h-screen bg-black text-white flex flex-col items-center justify-center gap-3 px-6">
       <div className="h-9 w-9 rounded-full border-2 border-[#9EFF00]/25 border-t-[#9EFF00] animate-spin" />
-      <p className="font-display text-[11px] uppercase tracking-[0.25em] text-white/60">
+      <p className="font-heading text-xs font-medium tracking-wide text-white/70">
         Loading Arena…
       </p>
     </div>
@@ -51,21 +51,21 @@ function NotFoundPage() {
   return (
     <SiteLayout>
       <div className="mx-auto max-w-xl px-4 py-20 text-center">
-        <div className="font-display text-xs uppercase tracking-[0.28em] text-[#9EFF00]">404</div>
-        <h1 className="mt-2 font-display text-3xl font-black text-white">Page Not Found</h1>
-        <p className="mt-3 text-sm text-white/65">
+        <div className="font-heading text-sm font-semibold tracking-wide text-[#9EFF00]">404</div>
+        <h1 className="mt-2 font-heading text-3xl font-bold text-white">Page Not Found</h1>
+        <p className="mt-3 text-sm sm:text-base text-white/70 leading-relaxed">
           The page you requested does not exist. Jump straight to live slot availability below.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link
             to="/"
-            className="inline-flex min-h-[46px] items-center rounded-full bg-[#9EFF00] px-6 py-2.5 font-display text-xs font-bold uppercase tracking-[0.14em] text-black"
+            className="inline-flex min-h-[46px] items-center rounded-full bg-[#9EFF00] px-6 py-2.5 font-heading text-sm font-semibold text-black"
           >
             View Live Slots
           </Link>
           <Link
             to="/book"
-            className="inline-flex min-h-[46px] items-center rounded-full border border-white/25 px-6 py-2.5 font-display text-xs uppercase tracking-[0.14em] text-white"
+            className="inline-flex min-h-[46px] items-center rounded-full border border-white/25 px-6 py-2.5 font-heading text-sm font-semibold text-white hover:border-[#9EFF00]"
           >
             Book Now
           </Link>

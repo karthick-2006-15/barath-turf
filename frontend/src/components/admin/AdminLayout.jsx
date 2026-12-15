@@ -222,7 +222,7 @@ export default function AdminLayout({ title, subtitle, actions, children }) {
       <div className="min-h-screen bg-black text-white flex items-center justify-center px-4">
         <div className="text-center">
           <div className="w-8 h-8 rounded-full border-2 border-[#9EFF00] border-t-transparent animate-spin mx-auto mb-3" />
-          <p className="text-xs uppercase tracking-[0.25em] text-white/50">
+          <p className="font-sans text-xs font-medium tracking-wide text-white/60">
             Verifying Staff Session...
           </p>
         </div>
@@ -241,13 +241,10 @@ export default function AdminLayout({ title, subtitle, actions, children }) {
               <div className="absolute inset-[6px] rotate-45 bg-[#9EFF00]" />
             </div>
             <div>
-              <div
-                className="text-xs font-black tracking-wider text-white"
-                style={{ fontFamily: 'Orbitron, sans-serif' }}
-              >
+              <div className="font-futuristic text-xs font-bold tracking-[0.08em] text-white">
                 APEX ADMIN
               </div>
-              <div className="text-[10px] uppercase tracking-widest text-white/40">
+              <div className="font-sans text-[11px] font-medium text-white/55">
                 Arena PWA
               </div>
             </div>
@@ -262,7 +259,7 @@ export default function AdminLayout({ title, subtitle, actions, children }) {
           >
             <Bell className="w-4 h-4" />
             {unreadCount > 0 && (
-              <span className="absolute -top-1 -right-1 min-w-[16px] h-4 rounded-full bg-[#9EFF00] text-black text-[9px] font-black flex items-center justify-center px-1">
+              <span className="absolute -top-1 -right-1 min-w-[16px] h-4 rounded-full bg-[#9EFF00] text-black font-heading text-[10px] font-bold tabular-nums flex items-center justify-center px-1">
                 {unreadCount > 9 ? '9+' : unreadCount}
               </span>
             )}
@@ -279,10 +276,10 @@ export default function AdminLayout({ title, subtitle, actions, children }) {
                 key={item.to}
                 to={item.to}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition-colors min-h-[40px] ${
+                  `flex items-center gap-3 px-3 py-2.5 rounded-xl font-sans text-sm font-medium transition-colors min-h-[42px] ${
                     isActive || isOverviewAlias
-                      ? 'bg-[#9EFF00]/15 text-[#9EFF00] border border-[#9EFF00]/30'
-                      : 'text-white/65 hover:text-white hover:bg-white/5 border border-transparent'
+                      ? 'bg-[#9EFF00]/15 text-[#9EFF00] font-semibold border border-[#9EFF00]/30'
+                      : 'text-white/75 hover:text-white hover:bg-white/5 border border-transparent'
                   }`
                 }
               >
@@ -298,7 +295,7 @@ export default function AdminLayout({ title, subtitle, actions, children }) {
             type="button"
             onClick={() => setInstallModalOpen(true)}
             data-testid="sidebar-install-btn"
-            className="w-full min-h-[38px] inline-flex items-center justify-center gap-2 rounded-xl border border-[#9EFF00]/35 bg-[#9EFF00]/10 px-3 py-2 text-xs font-bold text-[#9EFF00] hover:bg-[#9EFF00]/20 transition-colors"
+            className="w-full min-h-[40px] inline-flex items-center justify-center gap-2 rounded-xl border border-[#9EFF00]/35 bg-[#9EFF00]/10 px-3 py-2 font-heading text-xs font-semibold text-[#9EFF00] hover:bg-[#9EFF00]/20 transition-colors"
           >
             <Download className="w-3.5 h-3.5" />
             {pwa.isInstalled ? 'App & Alerts' : 'Install Apex Admin'}
@@ -306,11 +303,11 @@ export default function AdminLayout({ title, subtitle, actions, children }) {
 
           <div className="rounded-xl bg-white/[0.03] border border-white/10 p-3">
             <div className="flex items-center justify-between gap-2 mb-1">
-              <span className="text-xs font-semibold text-white truncate">
+              <span className="font-sans text-xs sm:text-sm font-semibold text-white truncate">
                 {user?.name || user?.email}
               </span>
               <span
-                className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                className={`inline-flex items-center gap-1 font-sans text-[11px] font-semibold px-2 py-0.5 rounded-full border ${
                   ROLE_BADGE_COLORS[role] || ROLE_BADGE_COLORS.STAFF
                 }`}
               >
@@ -318,13 +315,13 @@ export default function AdminLayout({ title, subtitle, actions, children }) {
                 {role}
               </span>
             </div>
-            <div className="text-[11px] text-white/45 truncate">{user?.email}</div>
+            <div className="font-sans text-xs text-white/55 truncate">{user?.email}</div>
           </div>
 
           <div className="flex items-center gap-2">
             <Link
               to="/"
-              className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/15 px-3 py-2 text-[11px] text-white/70 hover:text-white hover:border-white/30 transition-colors"
+              className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/15 px-3 py-2 font-sans text-xs font-medium text-white/75 hover:text-white hover:border-white/30 transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               Site
@@ -333,7 +330,7 @@ export default function AdminLayout({ title, subtitle, actions, children }) {
               type="button"
               onClick={handleLogout}
               data-testid="admin-logout-btn"
-              className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border border-red-500/25 bg-red-500/10 px-3 py-2 text-[11px] text-red-300 hover:bg-red-500/20 transition-colors"
+              className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border border-red-500/25 bg-red-500/10 px-3 py-2 font-heading text-xs font-semibold text-red-300 hover:bg-red-500/20 transition-colors"
             >
               <LogOut className="w-3.5 h-3.5" />
               Logout
@@ -351,13 +348,10 @@ export default function AdminLayout({ title, subtitle, actions, children }) {
               <div className="absolute inset-[6px] rotate-45 bg-[#9EFF00]" />
             </div>
             <div className="min-w-0">
-              <div
-                className="text-xs font-black tracking-wider text-white truncate"
-                style={{ fontFamily: 'Orbitron, sans-serif' }}
-              >
+              <div className="font-futuristic text-xs font-bold tracking-[0.08em] text-white truncate">
                 APEX ADMIN
               </div>
-              <div className="text-[11px] text-[#9EFF00] truncate">{title}</div>
+              <div className="font-sans text-xs font-medium text-[#9EFF00] truncate">{title}</div>
             </div>
           </div>
 
@@ -371,7 +365,7 @@ export default function AdminLayout({ title, subtitle, actions, children }) {
             >
               <Bell className="w-4 h-4" />
               {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[16px] h-4 rounded-full bg-[#9EFF00] text-black text-[9px] font-black flex items-center justify-center px-1">
+                <span className="absolute -top-1 -right-1 min-w-[16px] h-4 rounded-full bg-[#9EFF00] text-black font-heading text-[10px] font-bold tabular-nums flex items-center justify-center px-1">
                   {unreadCount > 9 ? '9+' : unreadCount}
                 </span>
               )}
@@ -388,7 +382,7 @@ export default function AdminLayout({ title, subtitle, actions, children }) {
             </button>
 
             <span
-              className={`text-[10px] font-bold px-2 py-1 rounded-full border ${
+              className={`font-sans text-[11px] font-semibold px-2.5 py-1 rounded-full border ${
                 ROLE_BADGE_COLORS[role] || ROLE_BADGE_COLORS.STAFF
               }`}
             >
@@ -447,13 +441,10 @@ export default function AdminLayout({ title, subtitle, actions, children }) {
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 mb-5 border-b border-white/10">
             <div>
-              <h1
-                className="text-lg sm:text-2xl font-black tracking-tight text-white"
-                style={{ fontFamily: 'Orbitron, sans-serif' }}
-              >
+              <h1 className="font-heading text-xl sm:text-2xl font-bold tracking-tight text-white">
                 {title}
               </h1>
-              {subtitle && <p className="text-xs sm:text-sm text-white/55 mt-1">{subtitle}</p>}
+              {subtitle && <p className="font-sans text-xs sm:text-sm text-white/65 mt-1">{subtitle}</p>}
             </div>
             {actions && (
               <div className="flex flex-wrap items-center gap-2">
@@ -489,12 +480,12 @@ export default function AdminLayout({ title, subtitle, actions, children }) {
                 key={tab.to}
                 to={tab.to}
                 data-testid={`admin-bottom-${tab.label.toLowerCase()}`}
-                className={`flex min-h-[48px] flex-col items-center justify-center rounded-xl px-1 py-1 text-[10px] font-medium transition-colors ${
-                  active ? 'text-[#9EFF00] font-bold' : 'text-white/65 hover:text-white'
+                className={`flex min-h-[48px] flex-col items-center justify-center rounded-xl px-1 py-1 font-sans text-[11px] font-medium transition-colors ${
+                  active ? 'text-[#9EFF00] font-semibold' : 'text-white/70 hover:text-white'
                 }`}
               >
                 <Icon size={18} aria-hidden="true" />
-                <span className="mt-1 leading-none tracking-tight">{tab.label}</span>
+                <span className="mt-1 leading-none">{tab.label}</span>
               </NavLink>
             );
           })}
@@ -503,14 +494,14 @@ export default function AdminLayout({ title, subtitle, actions, children }) {
             type="button"
             onClick={() => setMoreSheetOpen(true)}
             data-testid="admin-bottom-more"
-            className={`flex min-h-[48px] flex-col items-center justify-center rounded-xl px-1 py-1 text-[10px] font-medium transition-colors ${
+            className={`flex min-h-[48px] flex-col items-center justify-center rounded-xl px-1 py-1 font-sans text-[11px] font-medium transition-colors ${
               moreSheetOpen || isMoreRouteActive
-                ? 'text-[#9EFF00] font-bold'
-                : 'text-white/65 hover:text-white'
+                ? 'text-[#9EFF00] font-semibold'
+                : 'text-white/70 hover:text-white'
             }`}
           >
             <MoreHorizontal size={18} aria-hidden="true" />
-            <span className="mt-1 leading-none tracking-tight">More</span>
+            <span className="mt-1 leading-none">More</span>
           </button>
         </div>
       </nav>
@@ -527,10 +518,10 @@ export default function AdminLayout({ title, subtitle, actions, children }) {
           >
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <div>
-                <div className="text-xs font-black text-white" style={{ fontFamily: 'Orbitron, sans-serif' }}>
+                <div className="font-heading text-sm font-semibold text-white">
                   More Controls
                 </div>
-                <div className="text-[11px] text-white/50">
+                <div className="text-xs text-white/60">
                   {user?.name || user?.email} · {role}
                 </div>
               </div>

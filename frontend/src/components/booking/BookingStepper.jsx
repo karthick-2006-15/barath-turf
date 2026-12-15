@@ -78,12 +78,12 @@ export default function BookingStepper({
               >
                 <div className="flex items-center gap-2.5">
                   <span
-                    className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-display font-bold transition-colors ${
+                    className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-heading font-bold transition-colors ${
                       current
                         ? 'bg-black text-[#9EFF00]'
                         : completed
                         ? 'bg-[#9EFF00] text-black'
-                        : 'border border-white/20 bg-white/[0.04] text-white/55'
+                        : 'border border-white/20 bg-white/[0.04] text-white/60'
                     }`}
                   >
                     {completed ? (
@@ -95,13 +95,13 @@ export default function BookingStepper({
 
                   <div className="min-w-0 flex-1">
                     <div
-                      className={`font-display text-[11px] lg:text-xs font-extrabold uppercase tracking-[0.12em] truncate ${
+                      className={`font-heading text-xs lg:text-[13px] font-bold tracking-[0.04em] truncate ${
                         current
                           ? 'text-black'
                           : completed
                           ? 'text-[#9EFF00]'
                           : upcoming
-                          ? 'text-white/60'
+                          ? 'text-white/65'
                           : 'text-white'
                       }`}
                     >
@@ -111,12 +111,12 @@ export default function BookingStepper({
                 </div>
 
                 <p
-                  className={`mt-1.5 text-[11px] leading-snug ${
+                  className={`mt-1.5 font-sans text-xs leading-snug ${
                     current
                       ? 'text-black/80 font-medium'
                       : completed
                       ? 'text-white/75'
-                      : 'text-white/40'
+                      : 'text-white/50'
                   }`}
                 >
                   {stage.subtitle}
@@ -158,13 +158,13 @@ export default function BookingStepper({
         <div className="flex items-center justify-between gap-2">
           <span
             data-testid="mobile-step-label"
-            className="font-display text-[11px] font-bold uppercase tracking-[0.11em] text-[#9EFF00]"
+            className="font-heading text-xs font-semibold tracking-[0.04em] text-[#9EFF00]"
           >
             STEP {currentStage} OF 3 — {activeStage.title}
           </span>
         </div>
 
-        <p className="mt-1 text-xs leading-snug text-white/75">
+        <p className="mt-1 font-sans text-xs sm:text-[13px] leading-snug text-white/75">
           {activeStage.subtitle}
         </p>
 
@@ -183,7 +183,7 @@ export default function BookingStepper({
                   aria-current={current ? 'step' : undefined}
                   data-testid={`mobile-stepper-circle-${stage.id}`}
                   data-state={completed ? 'completed' : current ? 'current' : 'upcoming'}
-                  className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border font-display text-xs font-bold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#9EFF00] ${
+                  className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border font-heading text-xs font-bold tabular-nums transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#9EFF00] ${
                     current
                       ? 'border-[#9EFF00] bg-[#9EFF00] text-black shadow-[0_0_12px_rgba(158,255,0,0.3)]'
                       : completed

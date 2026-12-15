@@ -394,18 +394,18 @@ export default function BookPage() {
           <div className="space-y-4 border-b border-white/10 pb-5">
             <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <div className="font-display text-[10px] uppercase tracking-[0.24em] text-[#9EFF00]">
+                <div className="font-sans text-xs font-medium text-[#9EFF00]">
                   Online Slot Reservation
                 </div>
                 <h1
-                  className="mt-1 font-display font-black leading-[1.04] tracking-tight text-white"
-                  style={{ fontSize: 'clamp(1.45rem, 3.2vw, 2.35rem)' }}
+                  className="mt-1 font-heading font-bold leading-[1.1] tracking-tight text-white"
+                  style={{ fontSize: 'clamp(1.5rem, 3.2vw, 2.35rem)' }}
                 >
                   Book Your Slot
                 </h1>
               </div>
 
-              <span className="text-xs text-white/50">
+              <span className="text-xs sm:text-sm text-white/60">
                 3 quick steps · Server-verified Razorpay checkout
               </span>
             </div>
@@ -422,14 +422,14 @@ export default function BookPage() {
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#9EFF00]/45 bg-[#9EFF00]/10 p-4 text-sm">
               <div className="text-white/90">
                 Active reservation found:{' '}
-                <span className="font-mono font-bold text-[#9EFF00]">{pendingBookingId}</span>. Check
+                <span className="font-heading font-bold tabular-nums text-[#9EFF00]">{pendingBookingId}</span>. Check
                 its verification status before creating a new order.
               </div>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => navigate(`/booking-confirmation/${pendingBookingId}`)}
-                  className="min-h-[40px] rounded-full bg-[#9EFF00] px-4 py-1.5 font-display text-[10px] font-bold uppercase tracking-[0.14em] text-black"
+                  className="min-h-[40px] rounded-full bg-[#9EFF00] px-4 py-1.5 font-heading text-xs font-semibold text-black"
                 >
                   Check Status
                 </button>
@@ -512,23 +512,23 @@ export default function BookPage() {
                 <aside className="hidden md:block md:col-span-4">
                   <div className="sticky top-[70px] rounded-2xl border border-white/15 bg-[#0a0a0a] p-4 md:p-5">
                     <div className="flex items-center justify-between border-b border-white/10 pb-3">
-                      <span className="font-display text-[11px] uppercase tracking-[0.22em] text-[#9EFF00]">
+                      <span className="font-heading text-sm font-semibold text-[#9EFF00]">
                         Price Summary
                       </span>
-                      <span className="text-xs text-white/55">
+                      <span className="text-xs font-medium text-white/60">
                         {isWeekend ? 'Weekend' : 'Weekday'}
                       </span>
                     </div>
 
-                    <div className="mt-3 space-y-1.5 text-xs sm:text-sm">
+                    <div className="mt-3 space-y-1.5 text-sm">
                       <div className="flex justify-between">
-                        <span className="text-white/55">Date</span>
-                        <span className="font-semibold text-white">
+                        <span className="text-white/60">Date</span>
+                        <span className="font-heading font-semibold tabular-nums text-white">
                           {format(selectedDate, 'EEE, dd MMM yyyy')}
                         </span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-white/55">Schedule</span>
+                        <span className="text-white/60">Schedule</span>
                         <span className="font-semibold text-white">
                           {recurring ? `Weekly · ${weeks} weeks` : 'One-time'}
                         </span>
@@ -536,11 +536,11 @@ export default function BookPage() {
                     </div>
 
                     <div className="mt-3 border-t border-white/10 pt-3">
-                      <div className="font-display text-[10px] uppercase tracking-[0.2em] text-white/50 mb-2">
+                      <div className="font-sans text-xs font-medium text-white/60 mb-2">
                         Selected Slots ({selectedSlots.length})
                       </div>
                       {selectedSlots.length === 0 ? (
-                        <p className="rounded-xl border border-dashed border-white/15 p-3 text-center text-xs text-white/50">
+                        <p className="rounded-xl border border-dashed border-white/15 p-3 text-center text-xs sm:text-sm text-white/55">
                           Select one or more available slots to continue.
                         </p>
                       ) : (
@@ -548,11 +548,11 @@ export default function BookPage() {
                           {selectedSlots.map((s) => (
                             <li
                               key={s.id}
-                              className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-black px-3 py-1.5"
+                              className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-black px-3 py-2"
                             >
-                              <span className="text-xs text-white/90">{s.time}</span>
+                              <span className="text-xs sm:text-sm font-medium tabular-nums text-white/90">{s.time}</span>
                               <div className="flex items-center gap-2 shrink-0">
-                                <span className="font-semibold text-[#9EFF00]">₹{s.price}</span>
+                                <span className="font-heading text-sm font-bold tabular-nums text-[#9EFF00]">₹{s.price}</span>
                                 <button
                                   type="button"
                                   onClick={() => removeSlot(s.id)}
@@ -570,24 +570,24 @@ export default function BookPage() {
 
                     <div className="mt-3.5 border-t border-white/10 pt-3.5">
                       <div className="flex items-baseline justify-between">
-                        <span className="font-display text-xs uppercase tracking-[0.16em] text-white/60">
+                        <span className="font-sans text-sm font-medium text-white/70">
                           {recurring && weeks > 1 ? `Total (${weeks} wks)` : 'Total'}
                         </span>
-                        <span data-testid="total-amount" className="font-display text-2xl font-black text-white">
+                        <span data-testid="total-amount" className="font-heading text-2xl font-bold tabular-nums text-white">
                           ₹{displayTotal}
                         </span>
                       </div>
 
-                      <div className="mt-2.5 rounded-xl border border-[#9EFF00]/40 bg-[#9EFF00]/10 p-3 space-y-1 text-xs">
+                      <div className="mt-2.5 rounded-xl border border-[#9EFF00]/40 bg-[#9EFF00]/10 p-3 space-y-1.5 text-sm">
                         <div className="flex justify-between">
-                          <span className="text-white/85 font-medium">Advance ({advancePercent}%)</span>
-                          <span data-testid="advance-amount" className="font-display font-bold text-[#9EFF00]">
+                          <span className="text-white/90 font-medium">Advance ({advancePercent}%)</span>
+                          <span data-testid="advance-amount" className="font-heading font-bold tabular-nums text-[#9EFF00]">
                             ₹{displayAdvance}
                           </span>
                         </div>
-                        <div className="flex justify-between text-white/60">
+                        <div className="flex justify-between text-xs sm:text-sm text-white/65">
                           <span>Pay at venue ({100 - advancePercent}%)</span>
-                          <span>₹{displayBalance}</span>
+                          <span className="font-medium tabular-nums">₹{displayBalance}</span>
                         </div>
                       </div>
 
@@ -596,14 +596,14 @@ export default function BookPage() {
                         onClick={handleContinueToDetails}
                         disabled={selectedSlots.length === 0}
                         data-testid="continue-to-book-btn"
-                        className="mt-4 flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-[#9EFF00] px-5 py-3 font-display text-xs font-bold uppercase tracking-[0.14em] text-black transition-transform hover:scale-[1.01] disabled:bg-white/15 disabled:text-white/40 disabled:cursor-not-allowed"
+                        className="mt-4 flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-[#9EFF00] px-5 py-3 font-heading text-sm font-semibold text-black transition-transform hover:scale-[1.01] disabled:bg-white/15 disabled:text-white/40 disabled:cursor-not-allowed"
                       >
                         <span>{selectedSlots.length === 0 ? 'Select a Slot' : 'Continue to Your Details'}</span>
                         <ArrowRight size={14} aria-hidden="true" />
                       </button>
 
-                      <p className="mt-2.5 flex items-center justify-center gap-1.5 text-[10px] uppercase tracking-[0.14em] text-white/45 font-display">
-                        <ShieldCheck size={12} className="text-[#9EFF00]" aria-hidden="true" />
+                      <p className="mt-2.5 flex items-center justify-center gap-1.5 text-xs text-white/55 font-sans">
+                        <ShieldCheck size={13} className="text-[#9EFF00]" aria-hidden="true" />
                         <span>Server-Verified Razorpay Pricing</span>
                       </p>
                     </div>
@@ -664,7 +664,7 @@ export default function BookPage() {
               <CheckCircle2 size={14} className="text-[#9EFF00] shrink-0" aria-hidden="true" />
               <span>All amounts are validated directly by the Apex backend before Razorpay order creation.</span>
             </span>
-            <span className="font-display text-[10px] uppercase tracking-[0.18em] text-white/45">
+            <span className="font-sans text-xs font-medium text-white/55 tabular-nums">
               24/7 Desk · +91 93619 32501
             </span>
           </div>

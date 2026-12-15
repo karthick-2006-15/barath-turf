@@ -154,7 +154,7 @@ export default function AdminBookingsPage() {
             disabled={!isOnline}
             onClick={() => setManualOpen(true)}
             data-testid="bookings-create-manual-booking-btn"
-            className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl bg-[#9EFF00] text-black px-3.5 py-1.5 text-xs font-black uppercase tracking-wider hover:bg-[#b8ff47] disabled:opacity-45"
+            className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl bg-[#9EFF00] text-black px-4 py-1.5 text-xs sm:text-sm font-semibold hover:bg-[#b8ff47] disabled:opacity-45"
           >
             <PlusCircle className="w-3.5 h-3.5" />
             Create Manual Booking
@@ -189,14 +189,14 @@ export default function AdminBookingsPage() {
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search customer name, phone, or booking ID..."
                 data-testid="admin-bookings-search"
-                className="w-full min-h-[40px] rounded-xl border border-white/15 bg-black pl-9 pr-3 py-2 text-xs text-white placeholder-white/35 focus:outline-none focus:border-[#9EFF00]"
+                className="w-full min-h-[42px] rounded-xl border border-white/15 bg-black pl-9 pr-3 py-2 font-sans text-sm text-white placeholder-white/40 focus:outline-none focus:border-[#9EFF00]"
               />
             </div>
 
             <select
               value={paymentStatus}
               onChange={(e) => setPaymentStatus(e.target.value)}
-              className="min-h-[40px] rounded-xl border border-white/15 bg-black px-3 py-2 text-xs text-white"
+              className="min-h-[42px] rounded-xl border border-white/15 bg-black px-3 py-2 font-sans text-sm text-white"
             >
               <option value="">All Payment Statuses</option>
               <option value="PARTIALLY_PAID">Partial (Advance Paid)</option>
@@ -210,7 +210,7 @@ export default function AdminBookingsPage() {
             <select
               value={bookingStatus}
               onChange={(e) => setBookingStatus(e.target.value)}
-              className="min-h-[40px] rounded-xl border border-white/15 bg-black px-3 py-2 text-xs text-white"
+              className="min-h-[42px] rounded-xl border border-white/15 bg-black px-3 py-2 font-sans text-sm text-white"
             >
               <option value="">All Booking Statuses</option>
               <option value="CONFIRMED">Confirmed</option>
@@ -220,12 +220,12 @@ export default function AdminBookingsPage() {
           </div>
 
           {actionMsg && (
-            <div className="rounded-xl border border-[#9EFF00]/30 bg-[#9EFF00]/10 px-4 py-2.5 text-xs text-[#9EFF00]">
+            <div className="rounded-xl border border-[#9EFF00]/30 bg-[#9EFF00]/10 px-4 py-2.5 text-sm text-[#9EFF00]">
               {actionMsg}
             </div>
           )}
           {error && (
-            <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-xs text-red-300">
+            <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-sm text-red-300">
               {error}
             </div>
           )}
@@ -233,56 +233,53 @@ export default function AdminBookingsPage() {
           {/* Daily Slot Table */}
           <div className="rounded-2xl border border-white/10 bg-[#0a0a0a] overflow-hidden">
             <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between">
-              <h2
-                className="text-xs sm:text-sm font-bold text-white uppercase tracking-wider"
-                style={{ fontFamily: 'Orbitron, sans-serif' }}
-              >
-                Slot Schedule · {selectedDate}
+              <h2 className="font-heading text-sm sm:text-base font-semibold text-white tabular-nums">
+                Slot Schedule · <span className="whitespace-nowrap">{selectedDate}</span>
               </h2>
-              <span className="text-[11px] text-white/50">
+              <span className="font-sans text-xs text-white/60 tabular-nums">
                 {schedule?.bookings?.length || 0} bookings matched
               </span>
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse min-w-[760px]">
+              <table className="w-full text-left border-collapse min-w-[760px] font-sans">
                 <thead>
-                  <tr className="border-b border-white/10 text-[10px] uppercase tracking-wider text-white/45 bg-black/50">
-                    <th className="py-2.5 px-3.5">Time Slot</th>
-                    <th className="py-2.5 px-3.5">Customer</th>
-                    <th className="py-2.5 px-3.5 text-right">Total</th>
-                    <th className="py-2.5 px-3.5 text-right">Paid</th>
-                    <th className="py-2.5 px-3.5 text-right">Balance</th>
-                    <th className="py-2.5 px-3.5">Payment</th>
-                    <th className="py-2.5 px-3.5">Slot / Status</th>
-                    <th className="py-2.5 px-3.5 text-right">Actions</th>
+                  <tr className="border-b border-white/10 text-xs font-semibold text-white/60 bg-black/50">
+                    <th className="py-3 px-3.5">Time Slot</th>
+                    <th className="py-3 px-3.5">Customer</th>
+                    <th className="py-3 px-3.5 text-right">Total</th>
+                    <th className="py-3 px-3.5 text-right">Paid</th>
+                    <th className="py-3 px-3.5 text-right">Balance</th>
+                    <th className="py-3 px-3.5">Payment</th>
+                    <th className="py-3 px-3.5">Slot / Status</th>
+                    <th className="py-3 px-3.5 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/[0.06] text-xs">
+                <tbody className="divide-y divide-white/[0.06] text-[13px]">
                   {(schedule?.slots || []).map((row) => {
                     const b = row.booking;
                     const sStatus = b?.settlement_status || b?.payment_status || '';
                     return (
                       <tr key={row.slot_id} className="hover:bg-white/[0.02]">
-                        <td className="py-2.5 px-3.5 font-medium text-white whitespace-nowrap">
+                        <td className="py-3 px-3.5 font-medium text-white whitespace-nowrap tabular-nums">
                           <div>{row.time}</div>
-                          <div className="text-[10px] uppercase text-white/40">{row.type}</div>
+                          <div className="text-[11px] font-normal capitalize text-white/50">{row.type}</div>
                         </td>
 
-                        <td className="py-2.5 px-3.5">
+                        <td className="py-3 px-3.5">
                           {b ? (
                             <button
                               type="button"
                               onClick={() => setDetailBookingId(b.booking_id)}
-                              className="text-left group"
+                              className="text-left group font-sans font-normal"
                             >
                               <div className="font-semibold text-white group-hover:text-[#9EFF00] flex items-center gap-1.5 flex-wrap">
                                 <span>{b.customer_name}</span>
-                                <span className="text-[10px] text-white/40 font-normal">
+                                <span className="font-heading text-xs font-semibold tabular-nums text-white/65">
                                   ({b.booking_id})
                                 </span>
                                 <span
-                                  className={`px-1.5 py-0.5 rounded text-[9px] font-bold border ${
+                                  className={`px-2 py-0.5 rounded text-[11px] font-semibold border ${
                                     b.booking_source && b.booking_source !== 'ONLINE_RAZORPAY'
                                       ? 'border-cyan-400/35 bg-cyan-500/10 text-cyan-300'
                                       : 'border-emerald-400/30 bg-emerald-500/10 text-emerald-300'
@@ -297,12 +294,12 @@ export default function AdminBookingsPage() {
                                     : 'Online'}
                                 </span>
                               </div>
-                              <div className="text-[11px] text-white/50">
+                              <div className="text-xs text-white/60 tabular-nums mt-0.5">
                                 {b.customer_phone} · {b.payment_option || 'ADVANCE'}
                               </div>
                             </button>
                           ) : (
-                            <span className="text-white/40">
+                            <span className="text-white/45">
                               {row.slot_status === 'BLOCKED'
                                 ? row.block_reason || 'Blocked by admin'
                                 : 'Available'}
@@ -310,20 +307,20 @@ export default function AdminBookingsPage() {
                           )}
                         </td>
 
-                        <td className="py-2.5 px-3.5 text-right font-semibold text-white">
+                        <td className="py-3 px-3.5 text-right font-heading font-semibold tabular-nums text-white">
                           {b ? formatINR(b.total_amount) : '—'}
                         </td>
-                        <td className="py-2.5 px-3.5 text-right text-emerald-400 font-semibold">
+                        <td className="py-3 px-3.5 text-right font-heading text-emerald-400 font-semibold tabular-nums">
                           {b ? formatINR(b.amount_paid_total ?? b.online_amount_paid ?? 0) : '—'}
                         </td>
-                        <td className="py-2.5 px-3.5 text-right font-bold text-[#9EFF00]">
+                        <td className="py-3 px-3.5 text-right font-heading font-bold tabular-nums text-[#9EFF00]">
                           {b ? formatINR(b.remaining_balance ?? 0) : '—'}
                         </td>
 
-                        <td className="py-2.5 px-3.5">
+                        <td className="py-3 px-3.5">
                           {b ? (
                             <span
-                              className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                              className={`inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
                                 SETTLEMENT_BADGE[sStatus] || SETTLEMENT_BADGE.PENDING
                               }`}
                             >
@@ -334,9 +331,9 @@ export default function AdminBookingsPage() {
                           )}
                         </td>
 
-                        <td className="py-2.5 px-3.5">
+                        <td className="py-3 px-3.5">
                           <span
-                            className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                            className={`inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
                               SLOT_STATUS_BADGE[row.slot_status] || SLOT_STATUS_BADGE.AVAILABLE
                             }`}
                           >
@@ -427,7 +424,7 @@ export default function AdminBookingsPage() {
           {/* All Bookings List for Filtered View (including cancelled or multi-slot bookings) */}
           {schedule?.bookings?.length > 0 && (
             <div className="rounded-2xl border border-white/10 bg-[#0a0a0a] p-4">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-white/60 mb-3">
+              <h3 className="font-heading text-sm font-semibold text-white/75 mb-3">
                 Booking Records ({schedule.bookings.length})
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -552,11 +549,11 @@ export default function AdminBookingsPage() {
             </div>
             <form onSubmit={handleOwnerAdjustment} className="space-y-3">
               <div>
-                <label className="block text-xs text-white/65 mb-1">Action Type</label>
+                <label className="block text-xs font-medium text-white/75 mb-1">Action Type</label>
                 <select
                   value={adjustForm.action_type}
                   onChange={(e) => setAdjustForm((p) => ({ ...p, action_type: e.target.value }))}
-                  className="w-full min-h-[40px] rounded-xl border border-white/15 bg-black px-3 text-xs text-white"
+                  className="w-full min-h-[42px] rounded-xl border border-white/15 bg-black px-3 text-sm text-white"
                 >
                   <option value="ADJUSTMENT">Ledger Adjustment</option>
                   <option value="REFUND_PENDING">Initiate Refund (Pending)</option>
@@ -564,18 +561,18 @@ export default function AdminBookingsPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-xs text-white/65 mb-1">Amount (₹)</label>
+                <label className="block text-xs font-medium text-white/75 mb-1">Amount (₹)</label>
                 <input
                   type="number"
                   min="0"
                   required
                   value={adjustForm.amount}
                   onChange={(e) => setAdjustForm((p) => ({ ...p, amount: e.target.value }))}
-                  className="w-full min-h-[40px] rounded-xl border border-white/15 bg-black px-3 text-xs text-white"
+                  className="w-full min-h-[42px] rounded-xl border border-white/15 bg-black px-3 text-sm text-white"
                 />
               </div>
               <div>
-                <label className="block text-xs text-white/65 mb-1">Mandatory Audit Reason</label>
+                <label className="block text-xs font-medium text-white/75 mb-1">Mandatory Audit Reason</label>
                 <input
                   type="text"
                   required
@@ -583,7 +580,7 @@ export default function AdminBookingsPage() {
                   value={adjustForm.reason}
                   onChange={(e) => setAdjustForm((p) => ({ ...p, reason: e.target.value }))}
                   placeholder="Explain adjustment or refund reference"
-                  className="w-full min-h-[40px] rounded-xl border border-white/15 bg-black px-3 text-xs text-white"
+                  className="w-full min-h-[42px] rounded-xl border border-white/15 bg-black px-3 text-sm text-white"
                 />
               </div>
               <div className="flex gap-2 pt-2">

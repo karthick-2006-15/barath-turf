@@ -72,14 +72,14 @@ export default function SlotGrid({
       {/* Header + Available count + Refresh */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <div className="font-display text-[10px] uppercase tracking-[0.24em] text-[#9EFF00]">
+          <div className="font-sans text-xs font-medium text-[#9EFF00]">
             Live Slot Availability
           </div>
-          <h3 className="mt-0.5 font-display text-base sm:text-lg font-black text-white">
+          <h3 className="mt-0.5 font-heading text-base sm:text-lg font-bold text-white">
             Available Slots
             <span
               data-testid="available-slot-count"
-              className="ml-2 inline-flex items-center rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-0.5 font-display text-[11px] font-bold text-emerald-300"
+              className="ml-2 inline-flex items-center rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-0.5 font-sans text-xs font-semibold tabular-nums text-emerald-300"
             >
               {loading && slots.length === 0
                 ? 'Loading…'
@@ -93,7 +93,7 @@ export default function SlotGrid({
           onClick={onRefresh}
           disabled={loading}
           aria-label="Refresh slot availability"
-          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.03] px-3.5 py-1.5 font-display text-[10px] uppercase tracking-[0.14em] text-white/80 hover:border-[#9EFF00] hover:text-[#9EFF00] disabled:opacity-50"
+          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.03] px-3.5 py-1.5 font-heading text-xs font-semibold text-white/85 hover:border-[#9EFF00] hover:text-[#9EFF00] disabled:opacity-50"
         >
           <RefreshCw size={13} className={loading ? 'animate-spin text-[#9EFF00]' : ''} aria-hidden="true" />
           <span>{loading ? 'Updating…' : 'Refresh'}</span>
@@ -117,9 +117,9 @@ export default function SlotGrid({
                 aria-selected={active}
                 onClick={() => onFilterChange(c.id)}
                 data-testid={`filter-${c.id}`}
-                className={`min-h-[40px] rounded-lg border px-3 sm:px-3.5 py-1.5 font-display text-[10px] uppercase tracking-[0.12em] transition-all ${
+                className={`min-h-[40px] rounded-lg border px-3 sm:px-3.5 py-1.5 font-heading text-xs font-semibold transition-all ${
                   active
-                    ? 'border-[#9EFF00] bg-[#9EFF00] text-black font-bold'
+                    ? 'border-[#9EFF00] bg-[#9EFF00] text-black'
                     : 'border-white/15 bg-[#0b0b0b] text-white/75 hover:border-white/40 hover:text-white'
                 }`}
               >
@@ -130,7 +130,7 @@ export default function SlotGrid({
         </div>
 
         {/* Status legend (color + text label) */}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-white/75">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-sans text-[11px] font-medium text-white/75">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" aria-hidden="true" />
             <span>AVAILABLE</span>
@@ -196,14 +196,14 @@ export default function SlotGrid({
                 <div className="flex items-start justify-between gap-1.5 w-full">
                   <div className="min-w-0">
                     <div
-                      className={`font-display text-xs sm:text-[13px] font-bold leading-tight ${
+                      className={`font-heading text-xs sm:text-sm font-semibold tabular-nums leading-tight ${
                         isSelected ? 'text-black' : 'text-white'
                       }`}
                     >
                       {startTime}
                     </div>
                     <div
-                      className={`mt-0.5 text-[11px] font-medium leading-tight ${
+                      className={`mt-0.5 font-sans text-xs font-normal tabular-nums leading-tight ${
                         isSelected ? 'text-black/75' : 'text-white/60'
                       }`}
                     >
@@ -212,7 +212,7 @@ export default function SlotGrid({
                   </div>
 
                   <span
-                    className={`shrink-0 font-display text-xs sm:text-[13px] font-black leading-tight ${
+                    className={`shrink-0 font-heading text-xs sm:text-sm font-bold tabular-nums leading-tight ${
                       isSelected
                         ? 'text-black'
                         : effectiveStatus === 'available'
@@ -226,7 +226,7 @@ export default function SlotGrid({
 
                 <div className="mt-2 flex items-center">
                   <span
-                    className={`inline-flex max-w-full items-center gap-1 rounded-full border px-2 py-0.5 text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider ${meta.badgeClass}`}
+                    className={`inline-flex max-w-full items-center gap-1 rounded-full border px-2 py-0.5 font-sans text-[10px] sm:text-[11px] font-semibold tracking-wide ${meta.badgeClass}`}
                   >
                     {StatusIcon ? (
                       <StatusIcon size={10} className="shrink-0" aria-hidden="true" />

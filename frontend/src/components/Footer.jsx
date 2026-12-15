@@ -23,21 +23,21 @@ export default function Footer() {
                 <div className="absolute inset-0 rotate-45 border-2 border-[#9EFF00]" />
                 <div className="absolute inset-[5px] rotate-45 bg-[#9EFF00]" />
               </div>
-              <span className="font-display text-sm font-black tracking-[0.14em] text-white">
+              <span className="font-futuristic text-sm font-bold tracking-[0.08em] text-white">
                 APEX <span className="text-[#9EFF00]">SPORTS ARENA</span>
               </span>
             </Link>
-            <p className="mt-2.5 text-xs sm:text-sm text-white/65 leading-relaxed max-w-md">
+            <p className="mt-2.5 text-sm text-white/70 leading-relaxed max-w-md">
               Chennai&apos;s 24-hour floodlit football turf &amp; cricket nets. Live slot availability,
               30% advance or 100% online via Razorpay, and instant confirmation.
             </p>
           </div>
 
           <div className="md:col-span-3">
-            <div className="font-display text-[10px] uppercase tracking-[0.26em] text-white/45 mb-2">
+            <div className="font-heading text-xs font-semibold uppercase tracking-[0.08em] text-white/60 mb-2">
               Navigate
             </div>
-            <ul className="grid grid-cols-3 md:grid-cols-2 gap-x-3 gap-y-0.5 text-xs sm:text-sm text-white/75">
+            <ul className="grid grid-cols-3 md:grid-cols-2 gap-x-3 gap-y-0.5 text-sm text-white/80 font-sans">
               {FOOTER_LINKS.map((item) => (
                 <li key={item.to}>
                   <Link
@@ -52,10 +52,10 @@ export default function Footer() {
           </div>
 
           <div className="md:col-span-4">
-            <div className="font-display text-[10px] uppercase tracking-[0.26em] text-white/45 mb-2">
+            <div className="font-heading text-xs font-semibold uppercase tracking-[0.08em] text-white/60 mb-2">
               Facilities &amp; Hours
             </div>
-            <ul className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 gap-1.5 text-xs sm:text-sm text-white/75">
+            <ul className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 gap-1.5 text-sm text-white/75 leading-relaxed font-sans">
               <li>⚽ 5v5 &amp; 7v7 Football Turfs · 🏏 Cricket Nets</li>
               <li>💡 1,200-lux Floodlights · 🚿 Showers &amp; Lockers</li>
               <li>🚗 Free Parking · 24/7 CCTV · Guduvancheri, Maraimalai Nagar 603202</li>
@@ -63,9 +63,9 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-t border-white/10 pt-4 text-xs text-white/50 font-display">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-t border-white/10 pt-4 text-xs sm:text-sm text-white/60 font-sans">
           <div>© {year} Apex Sports Arena · Guduvancheri, TN 603202.</div>
-          <div className="flex flex-wrap items-center gap-4 uppercase tracking-[0.16em]">
+          <div className="flex flex-wrap items-center gap-4 font-medium">
             <a
               href="tel:+919361932501"
               className="inline-flex min-h-[36px] items-center hover:text-[#9EFF00] transition-colors"

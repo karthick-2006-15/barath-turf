@@ -236,7 +236,7 @@ export default function AdminCalendarPage() {
             disabled={!isOnline}
             onClick={() => setManualOpen(true)}
             data-testid="calendar-create-manual-btn"
-            className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl bg-[#9EFF00] text-black px-3 text-xs font-black uppercase tracking-wider hover:bg-[#b8ff47] disabled:opacity-45"
+            className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl bg-[#9EFF00] text-black px-3.5 text-xs sm:text-sm font-semibold hover:bg-[#b8ff47] disabled:opacity-45"
           >
             <PlusCircle className="w-3.5 h-3.5" />
             Manual Booking
@@ -247,10 +247,10 @@ export default function AdminCalendarPage() {
               type="button"
               onClick={() => setView(v)}
               data-testid={`calendar-view-${v}`}
-              className={`min-h-[38px] rounded-xl px-3.5 text-xs font-semibold capitalize border transition-colors ${
+              className={`min-h-[40px] rounded-xl px-3.5 text-xs sm:text-sm font-semibold capitalize border transition-colors ${
                 view === v
                   ? 'bg-[#9EFF00] text-black border-[#9EFF00]'
-                  : 'bg-[#0a0a0a] text-white/70 border-white/15 hover:text-white'
+                  : 'bg-[#0a0a0a] text-white/75 border-white/15 hover:text-white'
               }`}
             >
               {v}
@@ -261,13 +261,13 @@ export default function AdminCalendarPage() {
             value={date}
             onChange={(e) => setDate(e.target.value)}
             data-testid="calendar-date-input"
-            className="min-h-[38px] rounded-xl border border-white/15 bg-[#0a0a0a] px-3 text-xs text-white"
+            className="min-h-[40px] rounded-xl border border-white/15 bg-[#0a0a0a] px-3 text-sm text-white"
           />
           <button
             type="button"
             onClick={fetchCalendar}
             data-testid="calendar-refresh-btn"
-            className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 text-xs text-white"
+            className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 text-xs text-white"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           </button>
@@ -327,11 +327,11 @@ export default function AdminCalendarPage() {
               {isAdminOrOwner && (
                 <div className="rounded-2xl border border-white/10 bg-[#0a0a0a] p-4 flex flex-col lg:flex-row lg:items-center gap-3 justify-between">
                   <div className="flex-1">
-                    <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                    <div className="font-heading text-sm font-semibold text-white flex items-center gap-1.5">
                       <Lock className="w-3.5 h-3.5 text-[#9EFF00]" />
                       Slot Blocking Controls on {date}
                     </div>
-                    <p className="text-[11px] text-white/50 mt-0.5">
+                    <p className="text-xs text-white/60 mt-0.5">
                       Click available slots to block ({selectedToBlock.length} selected), or click any blocked slot to inspect and unblock.
                     </p>
                   </div>
@@ -341,7 +341,7 @@ export default function AdminCalendarPage() {
                       value={blockReason}
                       onChange={(e) => setBlockReason(e.target.value)}
                       placeholder="Block reason"
-                      className="min-h-[38px] rounded-xl border border-white/15 bg-black px-3 text-xs text-white"
+                      className="min-h-[40px] rounded-xl border border-white/15 bg-black px-3 text-sm text-white"
                     />
                     <button
                       type="button"
@@ -445,7 +445,7 @@ export default function AdminCalendarPage() {
                         })
                       }
                       data-testid="panel-unblock-slot-btn"
-                      className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl bg-[#9EFF00] px-4 text-xs font-black uppercase tracking-wider text-black hover:brightness-110 disabled:opacity-45"
+                      className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl bg-[#9EFF00] px-4 text-xs sm:text-sm font-semibold text-black hover:brightness-110 disabled:opacity-45"
                     >
                       <Unlock className="w-3.5 h-3.5" />
                       UNBLOCK SLOT
@@ -529,8 +529,8 @@ export default function AdminCalendarPage() {
                           canUnblockSlot ? 'pr-6' : ''
                         } ${!isInteractive ? 'cursor-default' : 'cursor-pointer hover:brightness-110'}`}
                       >
-                        <div className="text-xs font-bold text-white">{slot.time}</div>
-                        <div className="text-[10px] uppercase tracking-wider mt-1 font-semibold">
+                        <div className="font-heading text-xs sm:text-sm font-semibold text-white">{slot.time}</div>
+                        <div className="text-[11px] mt-1 font-semibold">
                           {selectedBlock
                             ? 'WILL BLOCK'
                             : selectedUnblock
@@ -538,12 +538,12 @@ export default function AdminCalendarPage() {
                             : VISUAL_LABELS[visKey] || slot.status.replace('_', ' ')}
                         </div>
                         {canUnblockSlot && (
-                          <div className="text-[10px] text-red-200/85 mt-1 font-medium truncate">
+                          <div className="text-[11px] text-red-200/85 mt-1 font-medium truncate">
                             {slot.block_reason || dailyDay.block_reason || 'Click to unblock'}
                           </div>
                         )}
                         {slot.booking_source && (
-                          <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-black/50 text-[9px] font-bold uppercase text-white/80">
+                          <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-black/50 text-[10px] font-semibold text-white/85">
                             {slot.booking_source === 'WALK_IN'
                               ? 'Walk-In'
                               : slot.booking_source === 'PHONE'
@@ -554,12 +554,12 @@ export default function AdminCalendarPage() {
                           </span>
                         )}
                         {slot.customer_name && (
-                          <div className="text-[11px] text-white/85 truncate mt-1">
+                          <div className="text-xs text-white/90 truncate mt-1 font-medium">
                             {slot.customer_name}
                           </div>
                         )}
                         {slot.booking_id && (
-                          <div className="text-[10px] text-white/50 truncate">{slot.booking_id}</div>
+                          <div className="text-[11px] tabular-nums text-white/55 truncate">{slot.booking_id}</div>
                         )}
                       </button>
                     </div>

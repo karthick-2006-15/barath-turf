@@ -37,7 +37,7 @@ export default function MobileStickySummary({
         >
           <div className="mx-auto flex max-w-2xl items-center justify-between gap-2">
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5 text-[11px] text-white/75 whitespace-nowrap">
+              <div className="flex items-center gap-1.5 font-sans text-xs text-white/80 whitespace-nowrap">
                 <span className="font-semibold text-white">
                   {format(selectedDate, 'EEE, dd MMM')}
                 </span>
@@ -50,19 +50,19 @@ export default function MobileStickySummary({
               </div>
 
               {selectedSlots.length > 0 ? (
-                <div className="mt-0.5 flex items-baseline gap-x-2 whitespace-nowrap">
-                  <span className="font-display text-sm font-black text-white">
+                <div className="mt-0.5 flex items-baseline gap-x-2 whitespace-nowrap tabular-nums">
+                  <span className="font-heading text-sm font-bold text-white">
                     ₹{displayTotal}
                   </span>
-                  <span className="text-[11px] font-semibold text-[#9EFF00]">
+                  <span className="font-sans text-xs font-semibold text-[#9EFF00]">
                     {paymentOption === 'FULL' ? `Full ₹${displayAdvance}` : `Adv ₹${displayAdvance}`}
                   </span>
-                  <span className="hidden min-[360px]:inline text-[10px] text-white/55">
+                  <span className="hidden min-[360px]:inline font-sans text-[11px] text-white/60">
                     Venue ₹{displayBalance}
                   </span>
                 </div>
               ) : (
-                <div className="mt-0.5 text-[11px] text-white/55 truncate">
+                <div className="mt-0.5 text-xs text-white/60 truncate">
                   Tap an available slot
                 </div>
               )}
@@ -73,7 +73,7 @@ export default function MobileStickySummary({
               onClick={onContinue}
               disabled={selectedSlots.length === 0}
               data-testid="mobile-continue-btn"
-              className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#9EFF00] px-3 min-[360px]:px-3.5 py-2 font-display text-[9.5px] min-[360px]:text-[10px] font-bold uppercase tracking-[0.08em] text-black transition-transform active:scale-[0.97] disabled:bg-white/15 disabled:text-white/40 disabled:cursor-not-allowed"
+              className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#9EFF00] px-3.5 py-2 font-heading text-xs font-semibold text-black transition-transform active:scale-[0.97] disabled:bg-white/15 disabled:text-white/40 disabled:cursor-not-allowed"
             >
               <span className="min-[380px]:hidden">{compactLabel}</span>
               <span className="hidden min-[380px]:inline">{ctaLabel}</span>

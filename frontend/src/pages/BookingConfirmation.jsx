@@ -259,28 +259,28 @@ export default function BookingConfirmation() {
                 <div className="mb-5 inline-flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#9EFF00] bg-[#9EFF00]/10">
                   <Loader size={30} className="text-[#9EFF00] animate-spin" aria-hidden="true" />
                 </div>
-                <div className="font-display text-[11px] uppercase tracking-[0.28em] text-[#9EFF00]">
-                  {phase === 'VERIFYING' ? 'VERIFYING PAYMENT' : 'PAYMENT PENDING'}
+                <div className="font-sans text-xs font-semibold tracking-wide text-[#9EFF00]">
+                  {phase === 'VERIFYING' ? 'Verifying Payment' : 'Payment Pending'}
                 </div>
-                <h1 className="mt-2 font-display text-2xl sm:text-3xl font-black text-white">
+                <h1 className="mt-2 font-heading text-2xl sm:text-3xl font-bold text-white">
                   {phase === 'VERIFYING' ? 'Verifying Your Payment…' : 'Awaiting Payment Verification'}
                 </h1>
-                <p className="mt-3 text-sm text-white/65 max-w-md mx-auto leading-relaxed">
+                <p className="mt-3 text-sm sm:text-base text-white/70 max-w-md mx-auto leading-relaxed">
                   Booking confirmation is only unlocked after server-side payment verification.
                   This page refreshes automatically every 3 seconds.
                 </p>
 
                 {bookings.length > 0 && (
-                  <div className="mt-6 text-left rounded-xl border border-white/10 bg-black p-4 space-y-1 text-xs sm:text-sm">
-                    <DetailRow label="Booking ID" value={resolvedBookingId} highlight mono />
+                  <div className="mt-6 text-left rounded-xl border border-white/10 bg-black p-4 space-y-1 text-sm">
+                    <DetailRow label="Booking ID" value={resolvedBookingId} highlight figure />
                     <DetailRow label="Booking Status" value={bookingStatusLabel} />
                     <DetailRow label="Payment Status" value={paymentStatusLabel} />
                     <DetailRow label="Customer Name" value={primary.customer_name || '-'} />
-                    <DetailRow label="Booking Date" value={bookingDatesText} />
-                    <DetailRow label="Selected Time Slot" value={slotLabels || '-'} />
-                    <DetailRow label="Total Amount" value={`₹${totalAmount}`} />
-                    <DetailRow label="Amount Paid" value={`₹${totalPaid}`} />
-                    <DetailRow label="Remaining Balance" value={`₹${balanceAmount}`} />
+                    <DetailRow label="Booking Date" value={bookingDatesText} figure />
+                    <DetailRow label="Selected Time Slot" value={slotLabels || '-'} figure />
+                    <DetailRow label="Total Amount" value={`₹${totalAmount}`} figure />
+                    <DetailRow label="Amount Paid" value={`₹${totalPaid}`} figure />
+                    <DetailRow label="Remaining Balance" value={`₹${balanceAmount}`} figure />
                   </div>
                 )}
 
@@ -289,7 +289,7 @@ export default function BookingConfirmation() {
                     type="button"
                     onClick={pollStatus}
                     disabled={refreshing}
-                    className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/25 px-5 py-2.5 font-display text-xs uppercase tracking-[0.14em] text-white hover:border-[#9EFF00] hover:text-[#9EFF00] disabled:opacity-50"
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/25 px-5 py-2.5 font-heading text-xs sm:text-sm font-semibold text-white hover:border-[#9EFF00] hover:text-[#9EFF00] disabled:opacity-50"
                   >
                     <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} aria-hidden="true" />
                     <span>{refreshing ? 'Checking…' : 'Refresh Status'}</span>
@@ -311,20 +311,20 @@ export default function BookingConfirmation() {
                     <CheckCircle size={28} className="text-[#9EFF00]" aria-hidden="true" />
                   </motion.div>
 
-                  <div className="font-display text-[11px] uppercase tracking-[0.26em] text-[#9EFF00]">
-                    VERIFIED RESERVATION
+                  <div className="font-sans text-xs font-semibold tracking-wide text-[#9EFF00]">
+                    Verified Reservation
                   </div>
-                  <h1 className="mt-1.5 font-display text-xl sm:text-2xl font-black tracking-tight text-white">
+                  <h1 className="mt-1.5 font-heading text-xl sm:text-2xl font-bold tracking-tight text-white">
                     BOOKING CONFIRMED
                   </h1>
 
-                  <div className="mt-3 inline-flex max-w-full flex-wrap items-center justify-center gap-2 rounded-2xl border border-white/15 bg-black px-3.5 py-1.5">
-                    <span className="font-display text-[10px] uppercase tracking-[0.18em] text-white/55">
+                  <div className="mt-3 inline-flex max-w-full flex-wrap items-center justify-center gap-2 rounded-2xl border border-white/15 bg-black px-3.5 py-2">
+                    <span className="font-sans text-xs font-medium text-white/60">
                       Booking ID
                     </span>
                     <span
                       data-testid="confirmed-booking-id"
-                      className="font-mono text-xs sm:text-sm font-bold text-[#9EFF00] break-all"
+                      className="font-heading text-sm sm:text-base font-bold tabular-nums tracking-wide text-[#9EFF00] break-all"
                     >
                       {resolvedBookingId}
                     </span>
@@ -345,7 +345,7 @@ export default function BookingConfirmation() {
                     label="Booking ID"
                     value={resolvedBookingId}
                     highlight
-                    mono
+                    figure
                     testId="detail-booking-id"
                   />
                   <DetailRow
@@ -356,11 +356,13 @@ export default function BookingConfirmation() {
                   <DetailRow
                     label={bookings.length > 1 ? 'Booking Dates' : 'Booking Date'}
                     value={bookingDatesText}
+                    figure
                     testId="detail-booking-date"
                   />
                   <DetailRow
                     label="Selected Time Slot"
                     value={slotLabels || '-'}
+                    figure
                     testId="detail-time-slot"
                   />
                   <DetailRow
@@ -373,10 +375,10 @@ export default function BookingConfirmation() {
                 {/* Financial Summary */}
                 <div className="mt-4 rounded-xl border border-[#9EFF00]/35 bg-[#9EFF00]/[0.06] p-4 space-y-2.5 text-sm">
                   <div className="flex items-center justify-between gap-4">
-                    <span className="text-white/70">Total Amount</span>
+                    <span className="text-white/75 font-medium">Total Amount</span>
                     <span
                       data-testid="detail-total-amount"
-                      className="font-display font-bold text-white"
+                      className="font-heading text-base font-bold tabular-nums text-white"
                     >
                       ₹{totalAmount}
                     </span>
@@ -384,28 +386,28 @@ export default function BookingConfirmation() {
 
                   <div className="flex items-start justify-between gap-4">
                     <div>
-                      <span className="text-white/90 font-medium block">Amount Paid</span>
+                      <span className="text-white/95 font-medium block">Amount Paid</span>
                       {onlinePaid > 0 && venuePaid > 0 && (
-                        <span className="text-[11px] text-white/55">
+                        <span className="text-xs text-white/60 tabular-nums">
                           Online ₹{onlinePaid} + Venue ₹{venuePaid}
                         </span>
                       )}
                     </div>
                     <span
                       data-testid="detail-amount-paid"
-                      className="font-display text-lg font-black text-[#9EFF00]"
+                      className="font-heading text-xl font-bold tabular-nums text-[#9EFF00]"
                     >
                       ₹{totalPaid}
                     </span>
                   </div>
 
                   <div className="flex items-center justify-between gap-4 border-t border-white/10 pt-2.5">
-                    <span className="text-white/75">
+                    <span className="text-white/80 font-medium">
                       Remaining Balance{balanceAmount > 0 ? ' (At Venue)' : ''}
                     </span>
                     <span
                       data-testid="detail-remaining-balance"
-                      className="font-display font-bold text-white"
+                      className="font-heading text-base font-bold tabular-nums text-white"
                     >
                       ₹{balanceAmount}
                     </span>
@@ -414,7 +416,7 @@ export default function BookingConfirmation() {
 
                 {/* Payment Gateway / Ledger References when available */}
                 {(primary.payment_id || primary.payment_order_id || primary.utr_number) && (
-                  <div className="mt-4 rounded-xl border border-white/10 bg-black/50 px-4 py-1 text-xs">
+                  <div className="mt-4 rounded-xl border border-white/10 bg-black/50 px-4 py-1 text-xs sm:text-sm">
                     {primary.payment_id && (
                       <DetailRow label="Razorpay Payment ID" value={primary.payment_id} mono />
                     )}
@@ -433,20 +435,20 @@ export default function BookingConfirmation() {
                     type="button"
                     onClick={handleDownloadPdfReceipt}
                     data-testid="download-receipt-btn"
-                    className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-[#9EFF00] px-5 py-3 font-display text-[11px] sm:text-xs font-bold uppercase tracking-[0.12em] text-black shadow-[0_0_20px_rgba(158,255,0,0.22)] transition-transform hover:scale-[1.01] active:scale-[0.98]"
+                    className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-[#9EFF00] px-5 py-3 font-heading text-xs sm:text-sm font-semibold text-black shadow-[0_0_20px_rgba(158,255,0,0.22)] transition-transform hover:scale-[1.01] active:scale-[0.98]"
                   >
                     <Download size={16} aria-hidden="true" />
-                    <span>DOWNLOAD BOOKING RECEIPT</span>
+                    <span>Download Booking Receipt</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={handleShareWhatsApp}
                     data-testid="share-whatsapp-btn"
-                    className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-[#9EFF00]/60 bg-[#9EFF00]/10 px-5 py-3 font-display text-[11px] sm:text-xs font-bold uppercase tracking-[0.12em] text-[#9EFF00] transition-colors hover:bg-[#9EFF00]/20"
+                    className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-[#9EFF00]/60 bg-[#9EFF00]/10 px-5 py-3 font-heading text-xs sm:text-sm font-semibold text-[#9EFF00] transition-colors hover:bg-[#9EFF00]/20"
                   >
                     <MessageCircle size={16} aria-hidden="true" />
-                    <span>SHARE RECEIPT ON WHATSAPP</span>
+                    <span>Share Receipt on WhatsApp</span>
                   </button>
                 </div>
 
@@ -454,13 +456,13 @@ export default function BookingConfirmation() {
                   <p
                     role="status"
                     data-testid="pdf-download-status"
-                    className="no-print mt-2.5 text-center text-xs text-[#9EFF00]"
+                    className="no-print mt-2.5 text-center text-xs sm:text-sm font-medium text-[#9EFF00]"
                   >
                     {pdfNotice}
                   </p>
                 )}
 
-                <p className="no-print mt-3 text-[11px] text-white/50 text-center leading-relaxed">
+                <p className="no-print mt-3 text-xs text-white/60 text-center leading-relaxed">
                   PDF receipt downloads directly to your device. WhatsApp sharing opens with your booking
                   summary prefilled so you can review and send manually.
                 </p>
@@ -470,7 +472,7 @@ export default function BookingConfirmation() {
                     type="button"
                     onClick={handlePrintReceipt}
                     data-testid="print-receipt-btn"
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-white/15 px-4 py-2 font-display text-[10px] uppercase tracking-[0.14em] text-white/75 hover:border-[#9EFF00] hover:text-[#9EFF00]"
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-white/15 px-4 py-2 font-heading text-xs font-semibold text-white/80 hover:border-[#9EFF00] hover:text-[#9EFF00]"
                   >
                     <Printer size={13} aria-hidden="true" />
                     <span>Print View</span>
@@ -478,15 +480,15 @@ export default function BookingConfirmation() {
 
                   <Link
                     to="/"
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-white/15 px-4 py-2 font-display text-[10px] uppercase tracking-[0.14em] text-white/85 hover:border-[#9EFF00] hover:text-[#9EFF00]"
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-white/15 px-4 py-2 font-heading text-xs font-semibold text-white/85 hover:border-[#9EFF00] hover:text-[#9EFF00]"
                   >
                     <Home size={13} aria-hidden="true" />
                     <span>Return to Home</span>
                   </Link>
                 </div>
 
-                <div className="mt-4 flex items-center justify-center gap-1.5 text-[10px] uppercase tracking-[0.16em] text-white/40 font-display">
-                  <ShieldCheck size={12} className="text-[#9EFF00]" aria-hidden="true" />
+                <div className="mt-4 flex items-center justify-center gap-1.5 text-xs text-white/50 font-sans">
+                  <ShieldCheck size={13} className="text-[#9EFF00]" aria-hidden="true" />
                   <span>Verified by Apex Sports Arena</span>
                 </div>
               </div>
@@ -497,13 +499,13 @@ export default function BookingConfirmation() {
                 <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full border-2 border-red-500/60 bg-red-500/10">
                   <XCircle size={32} className="text-red-400" aria-hidden="true" />
                 </div>
-                <div className="font-display text-[11px] uppercase tracking-[0.28em] text-red-400">
-                  PAYMENT FAILED
+                <div className="font-sans text-xs font-semibold tracking-wide text-red-400">
+                  Payment Failed
                 </div>
-                <h1 className="mt-2 font-display text-2xl font-black text-white">
+                <h1 className="mt-2 font-heading text-2xl font-bold text-white">
                   Booking Not Confirmed
                 </h1>
-                <p className="mt-3 text-sm text-white/70 max-w-md mx-auto leading-relaxed">
+                <p className="mt-3 text-sm sm:text-base text-white/75 max-w-md mx-auto leading-relaxed">
                   {errorMsg ||
                     statusData?.payment_failure_reason ||
                     'Your payment could not be verified or failed. Reserved slots were released and no duplicate booking was created.'}
@@ -513,7 +515,7 @@ export default function BookingConfirmation() {
                     type="button"
                     onClick={() => navigate('/book')}
                     data-testid="retry-booking-btn"
-                    className="min-h-[48px] w-full sm:w-auto rounded-full bg-[#9EFF00] px-7 py-3 font-display text-xs font-bold uppercase tracking-[0.14em] text-black"
+                    className="min-h-[48px] w-full sm:w-auto rounded-full bg-[#9EFF00] px-7 py-3 font-heading text-sm font-semibold text-black"
                   >
                     Try Booking Again
                   </button>
@@ -521,7 +523,7 @@ export default function BookingConfirmation() {
                     type="button"
                     onClick={pollStatus}
                     disabled={refreshing}
-                    className="min-h-[48px] w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full border border-white/25 px-6 py-3 font-display text-xs uppercase tracking-[0.14em] text-white hover:border-[#9EFF00]"
+                    className="min-h-[48px] w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full border border-white/25 px-6 py-3 font-heading text-sm font-semibold text-white hover:border-[#9EFF00]"
                   >
                     <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} aria-hidden="true" />
                     <span>Re-check Status</span>
@@ -535,26 +537,26 @@ export default function BookingConfirmation() {
                 <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full border-2 border-amber-400/60 bg-amber-400/10">
                   <Clock size={32} className="text-amber-400" aria-hidden="true" />
                 </div>
-                <div className="font-display text-[11px] uppercase tracking-[0.28em] text-amber-400">
-                  PAYMENT EXPIRED
+                <div className="font-sans text-xs font-semibold tracking-wide text-amber-400">
+                  Payment Expired
                 </div>
-                <h1 className="mt-2 font-display text-2xl font-black text-white">
+                <h1 className="mt-2 font-heading text-2xl font-bold text-white">
                   Reservation Timed Out
                 </h1>
-                <p className="mt-3 text-sm text-white/70 max-w-md mx-auto leading-relaxed">
+                <p className="mt-3 text-sm sm:text-base text-white/75 max-w-md mx-auto leading-relaxed">
                   Payment was not completed before the reservation hold expired. The slot has been released.
                 </p>
                 <div className="mt-7 flex flex-col sm:flex-row items-center justify-center gap-3">
                   <button
                     type="button"
                     onClick={() => navigate('/book')}
-                    className="min-h-[48px] w-full sm:w-auto rounded-full bg-[#9EFF00] px-7 py-3 font-display text-xs font-bold uppercase tracking-[0.14em] text-black"
+                    className="min-h-[48px] w-full sm:w-auto rounded-full bg-[#9EFF00] px-7 py-3 font-heading text-sm font-semibold text-black"
                   >
                     Select Slots Again
                   </button>
                   <Link
                     to="/"
-                    className="min-h-[48px] w-full sm:w-auto inline-flex items-center justify-center rounded-full border border-white/25 px-6 py-3 font-display text-xs uppercase tracking-[0.14em] text-white"
+                    className="min-h-[48px] w-full sm:w-auto inline-flex items-center justify-center rounded-full border border-white/25 px-6 py-3 font-heading text-sm font-semibold text-white"
                   >
                     Return Home
                   </Link>
@@ -565,21 +567,21 @@ export default function BookingConfirmation() {
             {phase === 'CANCELLED' && (
               <div className="text-center py-6" data-testid="cancelled-state">
                 <XCircle size={32} className="mx-auto text-white/55 mb-4" aria-hidden="true" />
-                <h1 className="font-display text-2xl font-black text-white">Booking Cancelled</h1>
-                <p className="mt-3 text-sm text-white/65 max-w-md mx-auto">
+                <h1 className="font-heading text-2xl font-bold text-white">Booking Cancelled</h1>
+                <p className="mt-3 text-sm sm:text-base text-white/70 max-w-md mx-auto leading-relaxed">
                   This reservation was cancelled and its slots were released.
                 </p>
                 <div className="mt-7 flex flex-col sm:flex-row items-center justify-center gap-3">
                   <button
                     type="button"
                     onClick={() => navigate('/book')}
-                    className="min-h-[48px] w-full sm:w-auto rounded-full bg-[#9EFF00] px-7 py-3 font-display text-xs font-bold uppercase tracking-[0.14em] text-black"
+                    className="min-h-[48px] w-full sm:w-auto rounded-full bg-[#9EFF00] px-7 py-3 font-heading text-sm font-semibold text-black"
                   >
                     Book a Slot
                   </button>
                   <Link
                     to="/"
-                    className="min-h-[48px] w-full sm:w-auto inline-flex items-center justify-center rounded-full border border-white/25 px-6 py-3 font-display text-xs uppercase tracking-[0.14em] text-white"
+                    className="min-h-[48px] w-full sm:w-auto inline-flex items-center justify-center rounded-full border border-white/25 px-6 py-3 font-heading text-sm font-semibold text-white"
                   >
                     Return Home
                   </Link>
@@ -590,18 +592,18 @@ export default function BookingConfirmation() {
             {phase === 'CONFLICT' && (
               <div className="text-center py-6" data-testid="conflict-state">
                 <AlertTriangle size={36} className="mx-auto text-amber-400 mb-4" aria-hidden="true" />
-                <h1 className="font-display text-2xl font-black text-white">
+                <h1 className="font-heading text-2xl font-bold text-white">
                   Slot Taken After Expiry
                 </h1>
-                <p className="mt-3 text-sm text-white/75 max-w-md mx-auto leading-relaxed">
+                <p className="mt-3 text-sm sm:text-base text-white/75 max-w-md mx-auto leading-relaxed">
                   Your payment ({primary.payment_id}) settled after the hold expired and another customer
                   booked this slot. Contact +91 93619 32501 with Booking ID{' '}
-                  <span className="font-mono text-[#9EFF00]">{resolvedBookingId}</span> for an immediate refund or reschedule.
+                  <span className="font-heading font-semibold text-[#9EFF00]">{resolvedBookingId}</span> for an immediate refund or reschedule.
                 </p>
                 <div className="mt-6 flex justify-center">
                   <a
                     href="tel:+919361932501"
-                    className="min-h-[46px] inline-flex items-center gap-2 rounded-full bg-[#9EFF00] px-6 py-2.5 font-display text-xs font-bold uppercase tracking-[0.14em] text-black"
+                    className="min-h-[46px] inline-flex items-center gap-2 rounded-full bg-[#9EFF00] px-6 py-2.5 font-heading text-sm font-semibold text-black"
                   >
                     <Phone size={14} aria-hidden="true" />
                     <span>Call Support</span>
@@ -613,7 +615,7 @@ export default function BookingConfirmation() {
             {phase === 'ERROR' && (
               <div className="text-center py-6" data-testid="error-state">
                 <AlertTriangle size={32} className="mx-auto text-red-400 mb-4" aria-hidden="true" />
-                <h1 className="font-display text-xl font-black text-white">
+                <h1 className="font-heading text-xl font-bold text-white">
                   Unable to Load Booking
                 </h1>
                 <p className="mt-3 text-sm text-red-300">{errorMsg}</p>
@@ -621,14 +623,14 @@ export default function BookingConfirmation() {
                   <button
                     type="button"
                     onClick={pollStatus}
-                    className="min-h-[46px] inline-flex items-center gap-2 rounded-full bg-[#9EFF00] px-6 py-2.5 font-display text-xs font-bold uppercase tracking-[0.14em] text-black"
+                    className="min-h-[46px] inline-flex items-center gap-2 rounded-full bg-[#9EFF00] px-6 py-2.5 font-heading text-sm font-semibold text-black"
                   >
                     <RefreshCw size={14} aria-hidden="true" />
                     <span>Retry</span>
                   </button>
                   <Link
                     to="/"
-                    className="min-h-[46px] inline-flex items-center rounded-full border border-white/25 px-6 py-2.5 font-display text-xs uppercase tracking-[0.14em] text-white"
+                    className="min-h-[46px] inline-flex items-center rounded-full border border-white/25 px-6 py-2.5 font-heading text-sm font-semibold text-white"
                   >
                     Return Home
                   </Link>
@@ -639,7 +641,7 @@ export default function BookingConfirmation() {
 
           {/* Venue Helpdesk */}
           <div className="no-print mt-4 rounded-2xl border border-white/10 bg-[#080808] p-4">
-            <div className="font-display text-[10px] uppercase tracking-[0.24em] text-[#9EFF00] mb-2">
+            <div className="font-heading text-xs font-semibold text-[#9EFF00] mb-2">
               Arena Helpdesk &amp; Directions
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs sm:text-sm">
@@ -677,17 +679,21 @@ export default function BookingConfirmation() {
   );
 }
 
-function DetailRow({ label, value, highlight, mono, testId }) {
+function DetailRow({ label, value, highlight, mono, figure, testId }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-white/10 last:border-b-0 py-2.5">
-      <span className="font-display text-[10px] sm:text-xs uppercase tracking-[0.18em] text-white/55">
+      <span className="font-sans text-xs sm:text-sm font-medium text-white/60">
         {label}
       </span>
       <span
         data-testid={testId}
-        className={`text-right break-words ${mono ? 'font-mono text-xs sm:text-sm' : 'font-semibold'} ${
-          highlight ? 'text-[#9EFF00]' : 'text-white'
-        }`}
+        className={`text-right break-words ${
+          mono
+            ? 'font-mono text-xs sm:text-sm'
+            : figure
+            ? 'font-heading text-sm sm:text-base font-bold tabular-nums'
+            : 'font-sans text-sm font-semibold'
+        } ${highlight ? 'text-[#9EFF00]' : 'text-white'}`}
       >
         {value}
       </span>

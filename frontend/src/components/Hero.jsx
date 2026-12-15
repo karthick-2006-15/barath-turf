@@ -88,11 +88,11 @@ export default function Hero() {
           initial={prefersReducedMotion ? false : { opacity: 0, y: -8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45 }}
-          className="mx-auto flex w-full max-w-[1400px] items-center justify-between gap-3 font-display text-[10px] uppercase tracking-[0.25em] text-white/70"
+          className="mx-auto flex w-full max-w-[1400px] items-center justify-between gap-3 font-sans text-xs font-medium text-white/75"
         >
           <span>Chennai · IN</span>
-          <span className="hidden sm:inline text-white/55">Est. 2025 — Open 24/7</span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#9EFF00]/35 bg-[#9EFF00]/10 px-3 py-1 text-[#9EFF00]">
+          <span className="hidden sm:inline text-white/60">Est. 2025 — Open 24/7</span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#9EFF00]/35 bg-[#9EFF00]/10 px-3 py-1 font-medium text-[#9EFF00]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#9EFF00]" aria-hidden="true" />
             Live Booking
           </span>
@@ -106,7 +106,7 @@ export default function Hero() {
           className="mx-auto my-auto w-full max-w-[1400px] py-8 md:py-10"
         >
           <h1
-            className="font-display font-black leading-[0.9] tracking-tight text-white"
+            className="font-futuristic font-bold leading-[0.95] tracking-tight text-white"
             style={{ fontSize: 'clamp(2.35rem, 10.5vw, 9.25rem)' }}
           >
             <span className="block">PLAY.</span>
@@ -128,7 +128,7 @@ export default function Hero() {
 
           {/* Sub row */}
           <div className="mt-6 md:mt-8 grid grid-cols-1 lg:grid-cols-[1fr_auto] items-end gap-6">
-            <p className="max-w-xl text-sm sm:text-base text-white/75 leading-relaxed">
+            <p className="max-w-xl text-sm sm:text-base text-white/80 leading-relaxed">
               Apex Sports Arena — Chennai&apos;s floodlit, all-hours 5v5/7v7 football turf &amp; cricket nets.
               Pick your date, see live slots, and lock your game in under a minute.
             </p>
@@ -138,7 +138,7 @@ export default function Hero() {
                 type="button"
                 onClick={() => scrollTo('booking')}
                 data-testid="hero-book-btn"
-                className="group inline-flex min-h-[48px] items-center justify-center gap-2.5 rounded-full bg-[#9EFF00] px-7 py-3.5 font-display text-xs sm:text-sm font-bold uppercase tracking-[0.14em] text-black shadow-[0_0_28px_rgba(158,255,0,0.25)] transition-transform hover:scale-[1.02] active:scale-[0.98]"
+                className="group inline-flex min-h-[48px] items-center justify-center gap-2.5 rounded-full bg-[#9EFF00] px-7 py-3.5 font-heading text-sm font-semibold text-black shadow-[0_0_28px_rgba(158,255,0,0.25)] transition-transform hover:scale-[1.02] active:scale-[0.98]"
               >
                 <CalendarCheck size={16} aria-hidden="true" />
                 <span>Book a Slot</span>
@@ -151,7 +151,7 @@ export default function Hero() {
               <button
                 type="button"
                 onClick={() => scrollTo('pricing')}
-                className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-white/25 bg-black/40 px-7 py-3.5 font-display text-xs sm:text-sm font-semibold uppercase tracking-[0.14em] text-white transition-colors hover:border-[#9EFF00] hover:text-[#9EFF00]"
+                className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-white/25 bg-black/40 px-7 py-3.5 font-heading text-sm font-semibold text-white transition-colors hover:border-[#9EFF00] hover:text-[#9EFF00]"
               >
                 See Rates
               </button>
@@ -173,10 +173,10 @@ export default function Hero() {
             { k: '₹700+', v: 'Hourly flat rate' },
           ].map((s, i) => (
             <div key={i} className="flex flex-col">
-              <div className="font-display text-2xl sm:text-3xl md:text-4xl font-black text-white">
+              <div className="font-heading text-2xl sm:text-3xl md:text-4xl font-bold tabular-nums text-white">
                 {s.k}
               </div>
-              <div className="mt-0.5 text-[10px] uppercase tracking-[0.25em] text-white/55">
+              <div className="mt-1 font-sans text-xs font-medium text-white/65">
                 {s.v}
               </div>
             </div>

@@ -65,16 +65,16 @@ export default function AboutPage() {
           {/* Intro */}
           <div className="grid grid-cols-1 gap-6 border-b border-white/10 pb-7 lg:grid-cols-12 lg:items-center">
             <div className="lg:col-span-7">
-              <div className="font-display text-[10px] uppercase tracking-[0.26em] text-[#9EFF00]">
+              <div className="font-sans text-xs font-medium text-[#9EFF00]">
                 Est. 2025 · Chennai, Tamil Nadu
               </div>
               <h1
-                className="mt-1.5 font-display font-black leading-[1.04] tracking-tight text-white"
+                className="mt-1.5 font-heading font-bold leading-[1.08] tracking-tight text-white"
                 style={{ fontSize: 'clamp(1.55rem, 3.4vw, 2.6rem)' }}
               >
                 About <span className="text-[#9EFF00]">Apex Sports Arena</span>
               </h1>
-              <p className="mt-2.5 text-xs sm:text-sm md:text-base text-white/75 leading-relaxed max-w-2xl">
+              <p className="mt-2.5 text-sm md:text-base text-white/75 leading-relaxed max-w-2xl">
                 Apex Sports Arena is Chennai&apos;s 24-hour multi-sport destination for football and
                 cricket players. We built one place with one rule — the turf is always ready,
                 floodlit to 1,200 lux, with flat hourly pricing and instant online reservations.
@@ -88,8 +88,8 @@ export default function AboutPage() {
                   { k: '2', v: 'Core Sports' },
                 ].map((stat) => (
                   <div key={stat.v} className="rounded-xl border border-white/10 bg-[#0a0a0a] p-3">
-                    <div className="font-display text-xl font-black text-[#9EFF00]">{stat.k}</div>
-                    <div className="mt-0.5 text-[10px] uppercase tracking-wider text-white/55">
+                    <div className="font-heading text-xl font-bold tabular-nums text-[#9EFF00]">{stat.k}</div>
+                    <div className="mt-0.5 font-sans text-xs font-medium text-white/60">
                       {stat.v}
                     </div>
                   </div>
@@ -99,14 +99,14 @@ export default function AboutPage() {
               <div className="mt-5 flex flex-wrap gap-2.5">
                 <Link
                   to="/book"
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#9EFF00] px-5 py-2.5 font-display text-xs font-bold uppercase tracking-[0.14em] text-black"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#9EFF00] px-5 py-2.5 font-heading text-sm font-semibold text-black"
                 >
                   <span>Book a Slot</span>
                   <ArrowRight size={14} aria-hidden="true" />
                 </Link>
                 <Link
                   to="/pricing"
-                  className="inline-flex min-h-[44px] items-center rounded-full border border-white/25 px-5 py-2.5 font-display text-xs font-semibold uppercase tracking-[0.14em] text-white hover:border-[#9EFF00] hover:text-[#9EFF00]"
+                  className="inline-flex min-h-[44px] items-center rounded-full border border-white/25 px-5 py-2.5 font-heading text-sm font-semibold text-white hover:border-[#9EFF00] hover:text-[#9EFF00]"
                 >
                   View Pricing
                 </Link>
@@ -129,7 +129,7 @@ export default function AboutPage() {
 
           {/* Why Choose Apex */}
           <div className="mt-7">
-            <h2 className="font-display text-lg sm:text-xl font-black text-white">
+            <h2 className="font-heading text-lg sm:text-xl font-bold text-white">
               Facilities &amp; <span className="text-[#9EFF00]">Standards</span>
             </h2>
             <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 md:gap-4">
@@ -141,8 +141,8 @@ export default function AboutPage() {
                     className="rounded-2xl border border-white/10 bg-[#080808] p-4 md:p-5"
                   >
                     <Icon size={20} className="text-[#9EFF00]" aria-hidden="true" />
-                    <h3 className="mt-2.5 font-display text-sm sm:text-base font-bold text-white">{f.title}</h3>
-                    <p className="mt-1.5 text-xs sm:text-sm text-white/65 leading-relaxed">{f.description}</p>
+                    <h3 className="mt-2.5 font-heading text-base font-semibold text-white">{f.title}</h3>
+                    <p className="mt-1.5 text-sm text-white/70 leading-relaxed">{f.description}</p>
                   </div>
                 );
               })}
@@ -151,7 +151,7 @@ export default function AboutPage() {
 
           {/* Player Voices */}
           <div className="mt-8 border-t border-white/10 pt-7">
-            <h2 className="font-display text-lg sm:text-xl font-black text-white">
+            <h2 className="font-heading text-lg sm:text-xl font-bold text-white">
               What Regulars <span className="text-[#9EFF00]">Say</span>
             </h2>
             <div className="mt-4 grid grid-cols-1 gap-3.5 md:grid-cols-3 md:gap-4">
@@ -160,12 +160,12 @@ export default function AboutPage() {
                   key={t.who}
                   className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#080808] p-4 md:p-5"
                 >
-                  <blockquote className="text-xs sm:text-sm text-white/85 leading-relaxed">
+                  <blockquote className="text-sm text-white/85 leading-relaxed">
                     &ldquo;{t.quote}&rdquo;
                   </blockquote>
                   <figcaption className="mt-3 border-t border-white/10 pt-2.5">
-                    <div className="font-display text-xs font-bold text-white">{t.who}</div>
-                    <div className="text-[11px] text-white/50">{t.role}</div>
+                    <div className="font-heading text-sm font-semibold text-white">{t.who}</div>
+                    <div className="text-xs text-white/55">{t.role}</div>
                   </figcaption>
                 </figure>
               ))}
