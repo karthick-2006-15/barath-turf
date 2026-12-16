@@ -7,21 +7,21 @@ const chapters = [
     title: 'A pitch, not a fixture list.',
     body:
       'We built one place with one rule — the turf is always ready. No waiting lists, no locked doors. Roll up at 2am or 6pm. Apex opens the same.',
-    img: 'https://images.unsplash.com/photo-1556056504-5c7696c4c28d?w=960&q=80',
+    img: '/apex-arena-interior.webp',
   },
   {
     n: '02',
     title: 'Chennai’s only 24-hour arena.',
     body:
       'FIFA-grade turf under stadium-spec floodlights. Regulation nets for cricket. Locker rooms, showers, and a car park with round-the-clock CCTV.',
-    img: 'https://images.unsplash.com/photo-1543326727-cf6c39e8f84c?w=960&q=80',
+    img: '/apex-arena-exterior.webp',
   },
   {
     n: '03',
     title: 'Priced like a coffee. Played like a final.',
     body:
       'From ₹700 an hour on a weekday morning to ₹1000 on a weekend night — one flat rate, no add-ons, all facilities included, every time.',
-    img: 'https://images.unsplash.com/photo-1579952363873-27f3bade9f55?w=960&q=80',
+    img: '/apex-arena-interior.webp',
   },
 ];
 

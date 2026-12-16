@@ -68,24 +68,18 @@ const STEPS = [
 
 const GALLERY_PREVIEW = [
   {
-    src: 'https://images.unsplash.com/photo-1556056504-5c7696c4c28d?w=960&q=80',
-    category: 'Football Turf',
-    label: '5v5 & 7v7 Main Pitch',
+    src: '/apex-arena-exterior.webp',
+    category: 'Exterior View',
+    label: 'Covered Arena & Entry',
+    alt: 'Apex Sports Arena exterior view showing the covered turf enclosure, floodlights, and football goal',
+    objectPos: 'object-[50%_62%]',
   },
   {
-    src: 'https://images.unsplash.com/photo-1579952363873-27f3bade9f55?w=960&q=80',
-    category: 'Cricket Nets',
-    label: 'Practice Nets & Drills',
-  },
-  {
-    src: 'https://images.unsplash.com/photo-1543326727-cf6c39e8f84c?w=960&q=80',
-    category: 'Night View',
-    label: '1,200-Lux LED Floodlights',
-  },
-  {
-    src: 'https://images.unsplash.com/photo-1431324155629-1a6deb1dec8d?w=960&q=80',
-    category: 'Arena Highlights',
-    label: 'Evening Match Action',
+    src: '/apex-arena-interior.webp',
+    category: 'Indoor Turf View',
+    label: 'Artificial Turf Pitch',
+    alt: 'Apex Sports Arena indoor view showing the striped artificial turf, cricket stumps, and APEX branding',
+    objectPos: 'object-[50%_56%]',
   },
 ];
 
@@ -105,15 +99,14 @@ export function HomeHero({ availableCount, loading }) {
       aria-label="Apex Sports Arena hero"
       className="relative overflow-hidden border-b border-white/10 bg-black text-white"
     >
-      {/* Existing arena turf photograph with dark gradient scrim */}
+      {/* Authentic exterior arena photograph with dark gradient scrim */}
       <div className="pointer-events-none absolute inset-0 z-0" aria-hidden="true">
         <img
-          src="https://images.unsplash.com/photo-1556056504-5c7696c4c28d?w=1600&q=80"
-          srcSet="https://images.unsplash.com/photo-1556056504-5c7696c4c28d?w=800&q=75 800w, https://images.unsplash.com/photo-1556056504-5c7696c4c28d?w=1600&q=85 1600w"
-          sizes="100vw"
-          alt=""
+          src="/apex-arena-exterior.webp"
+          alt="Apex Sports Arena exterior view with covered floodlit artificial turf"
           fetchpriority="high"
-          className="h-full w-full object-cover object-center opacity-45 saturate-[0.85] contrast-110"
+          decoding="async"
+          className="h-full w-full object-cover object-[50%_62%] opacity-50 contrast-110"
         />
         <div
           className="absolute inset-0"
@@ -249,35 +242,64 @@ export function ArenaHighlights() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4 md:gap-4">
-          {HIGHLIGHTS.map((item, idx) => {
-            const Icon = item.icon;
-            return (
-              <motion.div
-                key={item.title}
-                initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.2 }}
-                transition={{ duration: 0.35, delay: idx * 0.04 }}
-                className="rounded-2xl border border-white/10 bg-[#080808] p-4 sm:p-5 hover:border-[#9EFF00]/45 transition-colors"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#9EFF00]/35 bg-[#9EFF00]/10 text-[#9EFF00]">
-                    <Icon size={18} aria-hidden="true" />
-                  </div>
-                  <span className="font-sans text-[11px] font-medium text-white/55 text-right">
-                    {item.tag}
-                  </span>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-stretch">
+          <motion.div
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.2 }}
+            transition={{ duration: 0.35 }}
+            className="relative overflow-hidden rounded-2xl border border-white/15 bg-[#080808] lg:col-span-5"
+          >
+            <div className="relative aspect-[4/3] lg:aspect-auto lg:h-full min-h-[240px] w-full overflow-hidden">
+              <img
+                src="/apex-arena-interior.webp"
+                alt="Apex Sports Arena indoor artificial turf pitch under overhead floodlights"
+                loading="lazy"
+                decoding="async"
+                className="h-full w-full object-cover object-[50%_56%]"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
+              <div className="absolute bottom-3.5 left-4 right-4">
+                <div className="font-sans text-xs font-medium text-[#9EFF00]">
+                  Indoor Turf View
                 </div>
-                <h3 className="mt-3.5 font-heading text-base font-semibold text-white">
-                  {item.title}
-                </h3>
-                <p className="mt-1.5 text-sm text-white/70 leading-relaxed">
-                  {item.description}
-                </p>
-              </motion.div>
-            );
-          })}
+                <div className="mt-0.5 font-heading text-base font-semibold text-white">
+                  Striped Artificial Turf &amp; Floodlit Roof
+                </div>
+              </div>
+            </div>
+          </motion.div>
+
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 md:gap-4 lg:col-span-7">
+            {HIGHLIGHTS.map((item, idx) => {
+              const Icon = item.icon;
+              return (
+                <motion.div
+                  key={item.title}
+                  initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{ duration: 0.35, delay: idx * 0.04 }}
+                  className="rounded-2xl border border-white/10 bg-[#080808] p-4 sm:p-5 hover:border-[#9EFF00]/45 transition-colors"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#9EFF00]/35 bg-[#9EFF00]/10 text-[#9EFF00]">
+                      <Icon size={18} aria-hidden="true" />
+                    </div>
+                    <span className="font-sans text-[11px] font-medium text-white/55 text-right">
+                      {item.tag}
+                    </span>
+                  </div>
+                  <h3 className="mt-3.5 font-heading text-base font-semibold text-white">
+                    {item.title}
+                  </h3>
+                  <p className="mt-1.5 text-sm text-white/70 leading-relaxed">
+                    {item.description}
+                  </p>
+                </motion.div>
+              );
+            })}
+          </div>
         </div>
       </div>
     </section>
@@ -476,20 +498,20 @@ export function GalleryPreview() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4 md:gap-4">
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 md:gap-4">
           {GALLERY_PREVIEW.map((item) => (
             <Link
               key={item.label}
               to="/gallery"
               className="group overflow-hidden rounded-2xl border border-white/10 bg-[#0a0a0a] hover:border-[#9EFF00]/50 transition-colors"
             >
-              <div className="relative aspect-[16/10] overflow-hidden bg-black">
+              <div className="relative aspect-[4/3] overflow-hidden bg-black">
                 <img
                   src={item.src}
-                  alt={item.label}
+                  alt={item.alt || item.label}
                   loading="lazy"
                   decoding="async"
-                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  className={`h-full w-full object-cover ${item.objectPos || 'object-center'} transition-transform duration-500 group-hover:scale-105`}
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
                 <div className="absolute bottom-2.5 left-3 right-3">

@@ -117,9 +117,11 @@ const Features = () => {
             <div className="relative">
               <div className="aspect-square rounded-2xl overflow-hidden neon-border">
                 <img
-                  src="https://images.unsplash.com/photo-1575361204480-aadea25e6e68?w=700&q=80"
-                  alt="Apex Sports Arena"
-                  className="w-full h-full object-cover"
+                  src="/apex-arena-interior.webp"
+                  alt="Apex Sports Arena indoor artificial turf pitch"
+                  loading="lazy"
+                  decoding="async"
+                  className="w-full h-full object-cover object-[50%_56%]"
                 />
               </div>
               <div className="absolute -bottom-6 -right-6 w-48 h-48 bg-[#9EFF00]/20 rounded-full blur-3xl"></div>

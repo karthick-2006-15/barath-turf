@@ -53,12 +53,11 @@ export default function Hero() {
         aria-hidden="true"
       >
         <img
-          src="https://images.unsplash.com/photo-1556056504-5c7696c4c28d?w=1600&q=80"
-          srcSet="https://images.unsplash.com/photo-1556056504-5c7696c4c28d?w=800&q=75 800w, https://images.unsplash.com/photo-1556056504-5c7696c4c28d?w=1600&q=85 1600w"
-          sizes="100vw"
-          alt=""
+          src="/apex-arena-exterior.webp"
+          alt="Apex Sports Arena exterior view with covered floodlit artificial turf"
           fetchPriority="high"
-          className="h-full w-full object-cover object-center saturate-[0.85] contrast-110"
+          decoding="async"
+          className="h-full w-full object-cover object-[50%_62%] contrast-110"
         />
         <div
           className="absolute inset-0"

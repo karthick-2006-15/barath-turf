@@ -4,28 +4,16 @@ import { X } from 'lucide-react';
 
 const shots = [
   {
-    src: 'https://images.unsplash.com/photo-1556056504-5c7696c4c28d?w=960&q=80',
-    fullSrc: 'https://images.unsplash.com/photo-1556056504-5c7696c4c28d?w=1600&q=85',
-    label: 'The Pitch',
-    caption: 'Match-grade synthetic turf, laid to FIFA specs.',
+    src: '/apex-arena-exterior.webp',
+    fullSrc: '/apex-arena-exterior.webp',
+    label: 'Exterior View',
+    caption: 'Covered arena roof structure, enclosure netting, and paved entry.',
   },
   {
-    src: 'https://images.unsplash.com/photo-1543326727-cf6c39e8f84c?w=960&q=80',
-    fullSrc: 'https://images.unsplash.com/photo-1543326727-cf6c39e8f84c?w=1600&q=85',
-    label: 'After Dark',
-    caption: 'Sodium-white floodlights burn at 1,200 lux.',
-  },
-  {
-    src: 'https://images.unsplash.com/photo-1575361204480-aadea25e6e68?w=960&q=80',
-    fullSrc: 'https://images.unsplash.com/photo-1575361204480-aadea25e6e68?w=1600&q=85',
-    label: 'On the Ball',
-    caption: 'Weekend league, Saturday 21:00.',
-  },
-  {
-    src: 'https://images.unsplash.com/photo-1579952363873-27f3bade9f55?w=960&q=80',
-    fullSrc: 'https://images.unsplash.com/photo-1579952363873-27f3bade9f55?w=1600&q=85',
-    label: 'Drills',
-    caption: 'Cricket nets & bowling machine on the far end.',
+    src: '/apex-arena-interior.webp',
+    fullSrc: '/apex-arena-interior.webp',
+    label: 'Indoor Turf View',
+    caption: 'Striped artificial turf playing pitch under overhead floodlights.',
   },
 ];
 

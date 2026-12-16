@@ -6,85 +6,32 @@ import SiteLayout from '../components/layout/SiteLayout';
 
 const SECTIONS = [
   {
-    id: 'football',
-    title: 'Football Turf',
-    subtitle: '5v5 & 7v7 FIFA-standard synthetic turf ready round the clock.',
+    id: 'exterior',
+    title: 'Exterior View',
+    subtitle: 'Covered high-clearance steel roof, enclosed netting, and paved arena entry.',
     items: [
       {
-        src: 'https://images.unsplash.com/photo-1556056504-5c7696c4c28d?w=960&q=80',
-        full: 'https://images.unsplash.com/photo-1556056504-5c7696c4c28d?w=1600&q=85',
-        label: 'Main Football Turf',
-        caption: 'Match-grade synthetic grass laid for fast 5v5 and 7v7 play.',
-      },
-      {
-        src: 'https://images.unsplash.com/photo-1575361204480-aadea25e6e68?w=960&q=80',
-        full: 'https://images.unsplash.com/photo-1575361204480-aadea25e6e68?w=1600&q=85',
-        label: 'Weekend Action',
-        caption: 'Evening league fixtures and team warmups.',
+        src: '/apex-arena-exterior.webp',
+        full: '/apex-arena-exterior.webp',
+        label: 'Exterior View',
+        alt: 'Apex Sports Arena exterior view showing the covered turf enclosure, floodlights, and football goal',
+        caption: 'Walk-in view of Apex Sports Arena showing the paved entry, covered roof, floodlights, and artificial turf.',
+        objectPos: 'object-[50%_58%]',
       },
     ],
   },
   {
-    id: 'cricket',
-    title: 'Cricket Nets',
-    subtitle: 'Regulation practice lanes with bowling machine setup.',
+    id: 'interior',
+    title: 'Indoor Turf View',
+    subtitle: 'Striped artificial turf playing pitch under bright overhead floodlights.',
     items: [
       {
-        src: 'https://images.unsplash.com/photo-1579952363873-27f3bade9f55?w=960&q=80',
-        full: 'https://images.unsplash.com/photo-1579952363873-27f3bade9f55?w=1600&q=85',
-        label: 'Practice Sessions',
-        caption: 'Dedicated batting and bowling drills at Apex.',
-      },
-      {
-        src: 'https://images.unsplash.com/photo-1560272564-c83b66b1ad12?w=960&q=80',
-        full: 'https://images.unsplash.com/photo-1560272564-c83b66b1ad12?w=1600&q=85',
-        label: 'All-Weather Surface',
-        caption: 'Consistent bounce and grip under any schedule.',
-      },
-    ],
-  },
-  {
-    id: 'night',
-    title: 'Night View',
-    subtitle: '1,200-lux stadium-spec LED floodlights for 5 PM to 7 AM sessions.',
-    items: [
-      {
-        src: 'https://images.unsplash.com/photo-1543326727-cf6c39e8f84c?w=960&q=80',
-        full: 'https://images.unsplash.com/photo-1543326727-cf6c39e8f84c?w=1600&q=85',
-        label: 'After Dark',
-        caption: 'Floodlit turf visibility even at 2:00 AM.',
-      },
-      {
-        src: 'https://images.unsplash.com/photo-1431324155629-1a6deb1dec8d?w=960&q=80',
-        full: 'https://images.unsplash.com/photo-1431324155629-1a6deb1dec8d?w=1600&q=85',
-        label: 'Under the Lights',
-        caption: 'Prime-time evening matches in Chennai.',
-      },
-    ],
-  },
-  {
-    id: 'facilities',
-    title: 'Facilities',
-    subtitle: 'Changing rooms, showers, lockers, and 24/7 CCTV-monitored free parking.',
-    items: [
-      {
-        src: 'https://images.unsplash.com/photo-1556056504-5c7696c4c28d?w=960&q=80',
-        full: 'https://images.unsplash.com/photo-1556056504-5c7696c4c28d?w=1600&q=85',
-        label: 'Match-Ready Prep',
-        caption: 'Clean changing rooms, showers, and player amenities.',
-      },
-    ],
-  },
-  {
-    id: 'highlights',
-    title: 'Arena Highlights',
-    subtitle: '500+ teams played · Open 24/7, 365 days.',
-    items: [
-      {
-        src: 'https://images.unsplash.com/photo-1431324155629-1a6deb1dec8d?w=960&q=80',
-        full: 'https://images.unsplash.com/photo-1431324155629-1a6deb1dec8d?w=1600&q=85',
-        label: '500+ Teams',
-        caption: 'Regular community games and corporate tournaments.',
+        src: '/apex-arena-interior.webp',
+        full: '/apex-arena-interior.webp',
+        label: 'Indoor Turf View',
+        alt: 'Apex Sports Arena indoor view showing the striped artificial turf, cricket stumps, and APEX branding',
+        caption: 'Inside the playing area featuring dual-tone striped synthetic turf, cricket stumps, boundary markings, and APEX backdrop.',
+        objectPos: 'object-[50%_54%]',
       },
     ],
   },
@@ -103,8 +50,11 @@ export default function GalleryPage() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [preview]);
 
-  const visibleSections =
-    activeFilter === 'all' ? SECTIONS : SECTIONS.filter((s) => s.id === activeFilter);
+  const visibleItems =
+    activeFilter === 'all'
+      ? SECTIONS.flatMap((s) => s.items)
+      : SECTIONS.filter((s) => s.id === activeFilter).flatMap((s) => s.items);
+  const activeSection = SECTIONS.find((s) => s.id === activeFilter);
 
   return (
     <SiteLayout>
@@ -122,7 +72,7 @@ export default function GalleryPage() {
                 Arena <span className="text-[#9EFF00]">Gallery</span>
               </h1>
               <p className="mt-2 text-sm text-white/70 leading-relaxed">
-                Football turfs, cricket nets, 1,200-lux night lighting, and player facilities.
+                Real views of Apex Sports Arena — exterior entrance and indoor artificial turf playing area.
               </p>
             </div>
 
@@ -146,7 +96,7 @@ export default function GalleryPage() {
                   : 'border-white/15 bg-[#0a0a0a] text-white/80 hover:border-white/40'
               }`}
             >
-              All Sections
+              All Views
             </button>
             {SECTIONS.map((sec) => (
               <button
@@ -164,49 +114,49 @@ export default function GalleryPage() {
             ))}
           </div>
 
-          {/* Gallery Sections */}
-          <div className="mt-6 space-y-8">
-            {visibleSections.map((sec) => (
-              <div key={sec.id}>
-                <div className="mb-3">
-                  <h2 className="font-heading text-lg sm:text-xl font-bold text-white">
-                    {sec.title}
-                  </h2>
-                  <p className="mt-0.5 text-sm text-white/65">{sec.subtitle}</p>
-                </div>
+          {activeSection && (
+            <div className="mt-6">
+              <h2 className="font-heading text-lg sm:text-xl font-bold text-white">
+                {activeSection.title}
+              </h2>
+              <p className="mt-0.5 text-sm text-white/65">{activeSection.subtitle}</p>
+            </div>
+          )}
 
-                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 md:gap-4">
-                  {sec.items.map((item) => (
-                    <button
-                      key={item.label}
-                      type="button"
-                      onClick={() => setPreview(item)}
-                      aria-label={`Open ${item.label}`}
-                      className="group relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-white/15 bg-[#0a0a0a] text-left"
-                    >
-                      <img
-                        src={item.src}
-                        alt={item.label}
-                        loading="lazy"
-                        decoding="async"
-                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      />
-                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
-                      <div className="absolute inset-x-4 bottom-4 flex items-end justify-between gap-3">
-                        <div>
-                          <div className="font-heading text-sm font-semibold text-[#9EFF00]">
-                            {item.label}
-                          </div>
-                          <p className="mt-1 text-xs sm:text-sm text-white/85">{item.caption}</p>
-                        </div>
-                        <span className="hidden sm:inline font-sans text-xs font-medium text-white/70 group-hover:text-[#9EFF00]">
-                          ↗ View
-                        </span>
-                      </div>
-                    </button>
-                  ))}
+          {/* Gallery Cards */}
+          <div
+            className={`mt-5 grid grid-cols-1 gap-4 md:gap-5 ${
+              visibleItems.length > 1 ? 'sm:grid-cols-2' : 'max-w-xl'
+            }`}
+          >
+            {visibleItems.map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                onClick={() => setPreview(item)}
+                aria-label={`Open ${item.label}`}
+                className="group relative aspect-[4/5] w-full overflow-hidden rounded-2xl border border-white/15 bg-[#0a0a0a] text-left hover:border-[#9EFF00]/50 transition-colors"
+              >
+                <img
+                  src={item.src}
+                  alt={item.alt || item.label}
+                  loading="lazy"
+                  decoding="async"
+                  className={`h-full w-full object-cover ${item.objectPos || 'object-center'} transition-transform duration-500 group-hover:scale-105`}
+                />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" />
+                <div className="absolute inset-x-4 bottom-4 flex items-end justify-between gap-3">
+                  <div>
+                    <div className="font-heading text-sm font-semibold text-[#9EFF00]">
+                      {item.label}
+                    </div>
+                    <p className="mt-1 text-xs sm:text-sm text-white/85">{item.caption}</p>
+                  </div>
+                  <span className="hidden sm:inline shrink-0 font-sans text-xs font-medium text-white/75 group-hover:text-[#9EFF00]">
+                    ↗ View
+                  </span>
                 </div>
-              </div>
+              </button>
             ))}
           </div>
         </div>

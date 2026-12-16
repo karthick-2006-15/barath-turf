@@ -114,13 +114,13 @@ export default function AboutPage() {
             </div>
 
             <div className="lg:col-span-5">
-              <div className="relative aspect-[16/10] lg:aspect-[4/3] overflow-hidden rounded-2xl border border-white/15 bg-[#0a0a0a]">
+              <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-white/15 bg-[#0a0a0a]">
                 <img
-                  src="https://images.unsplash.com/photo-1556056504-5c7696c4c28d?w=960&q=80"
-                  alt="Apex Sports Arena turf"
+                  src="/apex-arena-interior.webp"
+                  alt="Apex Sports Arena indoor striped artificial turf with cricket stumps and APEX branding"
                   loading="lazy"
                   decoding="async"
-                  className="h-full w-full object-cover"
+                  className="h-full w-full object-cover object-[50%_56%]"
                 />
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
               </div>
